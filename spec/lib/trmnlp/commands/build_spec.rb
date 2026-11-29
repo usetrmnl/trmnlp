@@ -149,7 +149,7 @@ RSpec.describe TRMNLP::Commands::Build do
         command.call
 
         expect(context.renderer).to have_received(:render_full_page).with(
-          'full', { width: 1404, height: 1872, model: 'v2', bit_depth: 4, orientation: 'portrait',
+          'full', { width: 1872, height: 1404, model: 'v2', bit_depth: 4, orientation: 'portrait',
                     screen_classes: 'screen screen--v2 screen--lg screen--portrait' }
         )
       end
