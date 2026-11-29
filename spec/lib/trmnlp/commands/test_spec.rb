@@ -323,6 +323,19 @@ RSpec.describe 'trmnlp test' do
       end
     end
 
+    context 'when text runs under the title bar' do
+      let(:quadrant) do
+        rows = (1..12).map { |row| %(<span class="title">Row #{row}</span>) }.join
+        title_bar = '<div class="title_bar"><span class="title">Rows</span></div>'
+        %(<div class="layout layout--col layout--top">#{rows}</div>#{title_bar})
+      end
+
+      it 'names the text the title bar cuts' do
+        expect(run_tests.first).to include('draws the quadrant view on og_test without page errors')
+          .and include('"Row 12" past the title bar')
+      end
+    end
+
     context 'when a view shows a leaked value' do
       let(:quadrant) { greeting_markup.sub('{{ greeting }}', '{{ greeting }} undefined') }
 
@@ -523,10 +536,13 @@ RSpec.describe 'trmnlp test' do
       end
     end
 
-    context 'when a view overflows' do
-      let(:quadrant) { greeting_markup.sub('{{ greeting }}', 'Ada ' * 200).sub('">', '" style="white-space: nowrap">') }
+    context 'when a view cuts its text short on purpose' do
+      let(:quadrant) do
+        style = 'display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis'
+        greeting_markup.sub('{{ greeting }}', 'Ada ' * 200).sub('">', %(" style="#{style}">))
+      end
 
-      it 'leaves overflow to the recipe' do
+      it 'leaves the ellipsis to the recipe' do
         expect(run_tests.first).to include('14 examples, 0 failures')
       end
     end

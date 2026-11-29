@@ -272,6 +272,8 @@ The transform must run without error and within TRMNL's limits.
 
 Every request the polling or the transform makes must have a mock. A request with no mock gets status 599, so the screens would show the error state as if the API had failed.
 
+Every screen must show its text whole. A line whose glyphs reach past a box that hides its overflow, past the screen, or under the title bar fails, unless the box cuts it on purpose with an ellipsis or `data-clamp`.
+
 Every screen is checked for leaked values:
 
 - `undefined`

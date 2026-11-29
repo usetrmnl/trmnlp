@@ -125,6 +125,9 @@ module TRMNLP
       # Pairs of text near enough to touch, and text drawn under the title bar. TextInk decides which pairs touch.
       OVERLAPPING_TEXT_SCRIPT = File.read(File.join(__dir__, 'overlapping_text.js')).freeze
 
+      # Text whose glyphs reach past a box that hides its overflow, past the screen, or below the title bar's top.
+      CUT_TEXT_SCRIPT = File.read(File.join(__dir__, 'cut_text.js')).freeze
+
       # Each drawn image, SVG and canvas in the view but the Framework's adaptive icon, its box cut to the screen.
       DRAWN_IMAGES_SCRIPT = <<~JS
         const screen = document.documentElement.getBoundingClientRect();
@@ -190,6 +193,8 @@ module TRMNLP
           [image['name'], Box.new(**image.slice(*Box.members.map(&:to_s)).transform_keys(&:to_sym))]
         end
       end
+
+      def cut_text = @browser.on(self) { it.execute_script(CUT_TEXT_SCRIPT) }
 
       def clamped_with_room = @browser.on(self) { it.execute_script(CLAMPED_WITH_ROOM_SCRIPT) }
 
