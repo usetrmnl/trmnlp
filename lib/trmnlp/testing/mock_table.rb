@@ -7,7 +7,8 @@ module TRMNLP
     # A test's canned answers for the requests a run makes, and the record of those requests. Polling asks it
     # through #call, standing in for OutboundRequest; the transform's requests reach it through MockProxy.
     #
-    # Keys are urls: exact, with `*` wildcards, or a Regexp; a key may start with a method ("POST https://...").
+    # Keys are urls: exact, with `*` wildcards, or a Regexp; a key may start with a method ("POST https://...")
+    # and end with the request body after a space, which takes `*` wildcards too.
     # A value is an answer ({ json:, body:, status:, headers:, delay:, body_delay:, advance_clock:, error: :reset }),
     # in seconds where it is a time; a String body,
     # a lambda that takes the request and returns an answer, or an Array of answers used in order.
@@ -88,10 +89,14 @@ module TRMNLP
         verb = key[METHOD_PREFIX, 1]
         return false if verb && verb != request[:method]
 
-        pattern = key.sub(METHOD_PREFIX, '')
+        pattern, body = key.sub(METHOD_PREFIX, '').split(' ', 2)
+        return false if body && !glob(body).match?(request[:body].to_s)
+
         target = pattern.include?('?') ? request[:url] : request[:url].split('?', 2).first
-        /\A#{Regexp.escape(pattern).gsub('\*', '.*')}\z/.match?(target)
+        glob(pattern).match?(target)
       end
+
+      def glob(pattern) = /\A#{Regexp.escape(pattern).gsub('\*', '.*')}\z/m
 
       def record(entry)
         @lock.synchronize { @requests << entry }

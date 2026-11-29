@@ -146,6 +146,7 @@ A key can be any of these:
 | A url with `*` | Any url that fits the wildcards. |
 | A Regexp | Any url that the Regexp matches. |
 | A method before the url, like `'POST https://...'` | Only that method. |
+| A body after the url and a space, like `'POST https://... {"mode":"news"}'` | Only a request with that body. The body takes `*` too. |
 
 A value can be any of these:
 
