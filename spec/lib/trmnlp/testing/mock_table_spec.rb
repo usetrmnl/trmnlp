@@ -41,6 +41,24 @@ RSpec.describe TRMNLP::Testing::MockTable do
       end
     end
 
+    context 'with a request body after the url' do
+      let(:mocks) do
+        { 'POST https://api.test/search {"mode":"news"}' => 'news', 'POST https://api.test/search {"mode":*}' => 'other' }
+      end
+
+      it 'matches the request with that body' do
+        expect(table.answer('POST', 'https://api.test/search', body: '{"mode":"news"}').body).to eq('news')
+      end
+
+      it 'matches a body that fits the wildcards' do
+        expect(table.answer('POST', 'https://api.test/search', body: '{"mode":"sport"}').body).to eq('other')
+      end
+
+      it 'skips a request with another body' do
+        expect(table.answer('POST', 'https://api.test/search', body: '{"q":1}').status).to eq(599)
+      end
+    end
+
     context 'with a list of answers' do
       let(:mocks) { { 'https://api.test/a' => [{ status: 500 }, { body: 'ok' }] } }
 
