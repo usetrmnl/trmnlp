@@ -84,7 +84,8 @@ RSpec.shared_examples 'a publishable recipe' do |screens: TRMNLP::Testing::PUBLI
     option_screens.product(values).each do |screen, value|
       it "draws the full view on #{TRMNLP::Testing.screen_name(screen)} with #{keyname} set to #{value}" do
         custom_fields = recipe_inputs[:custom_fields].merge(keyname => value)
-        expect(trmnl.render(**screen, **recipe_inputs, custom_fields:)).to draw_cleanly
+        expect(trmnl.render(**screen, **recipe_inputs, custom_fields:))
+          .to draw_cleanly.and(have_no_transform_error).and(have_a_mock_for_every_request)
       end
     end
   end

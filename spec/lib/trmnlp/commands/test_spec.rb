@@ -353,6 +353,52 @@ RSpec.describe 'trmnlp test' do
       end
     end
 
+    context 'with a select option the transform cannot draw' do
+      before do
+        write_settings(<<~YAML)
+          name: Greeting
+          strategy: polling
+          polling_url: https://{{ mood }}.test/person
+          custom_fields:
+            - keyname: mood
+              field_type: select
+              options: [Calm, Loud, Huge, Away]
+              default: calm
+        YAML
+        File.write(File.join(plugin_dir, 'src', 'transform.rb'), <<~RUBY)
+          def run(input)
+            mood = input.dig('trmnl', 'plugin_settings', 'custom_fields_values', 'mood')
+            raise 'no greeting for loud' if mood == 'loud'
+
+            { 'greeting' => mood == 'huge' ? 'Ada' * 40_000 : 'Ada' }
+          end
+        RUBY
+      end
+
+      let(:spec_body) do
+        <<~RUBY
+          RSpec.describe 'Greeting' do
+            let(:mocks) { %w[calm loud huge].to_h { ["https://\#{it}.test/*", { json: { name: 'Ada' } }] } }
+
+            it_behaves_like 'a publishable recipe', screens: [{ device: { model: 'og_test', width: 800, height: 480 } }]
+          end
+        RUBY
+      end
+
+      it 'fails the option whose request no mock answers' do
+        expect(run_tests.first).to include('expected a mock for every request, but none answers: GET https://away.test')
+      end
+
+      it 'fails the option whose transform raises' do
+        expect(run_tests.first).to include('expected the transform to run without error, but: ')
+          .and include('no greeting for loud')
+      end
+
+      it 'fails the option whose data is past the payload limit' do
+        expect(run_tests.first).to include('with mood set to huge').and include('Large payload received')
+      end
+    end
+
     context 'with a boolean field' do
       before do
         write_settings(<<~YAML)

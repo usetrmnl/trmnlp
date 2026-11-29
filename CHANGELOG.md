@@ -12,6 +12,7 @@
 - `trmnlp lint`: `framework_elements_used` passes markup that draws no text, such as art made of images. Before, it asked an image-only recipe to use title, value, label or description.
 - `trmnlp test` sets `trmnl.device.orientation` to `portrait` on a portrait screen, as TRMNL does. Before, it was always `landscape`, so a view that checks `trmnl.device.orientation` drew its landscape layout on TRMNL X portrait.
 - `trmnl.transform(device:)` in `trmnlp test` gives the transform the device it asks for. Before, every transform saw a TRMNL OG at 800x480 in `trmnl.device`, whatever device the example named.
+- `it_behaves_like 'a publishable recipe'`: each option screen also fails when its transform raises or when a request it makes has no mock, and every screen fails when it draws "Large payload received". Before, an option screen that drew its error state or no data passed.
 
 ## 0.34.1
 

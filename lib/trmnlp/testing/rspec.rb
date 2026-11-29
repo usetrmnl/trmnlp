@@ -22,7 +22,7 @@ module TRMNLP
   module Testing
     PLUGIN_DIR_ENV_KEY = 'TRMNLP_PLUGIN_DIR'
     # What a page draws when its data or one of its templates is missing.
-    LEAKED_TEXT_PATTERN = Regexp.union(/Missing template|Liquid (?:syntax )?error/,
+    LEAKED_TEXT_PATTERN = Regexp.union(/Missing template|Liquid (?:syntax )?error|Large payload received/,
                                        /\bundefined\b|\bNaN\b|\bnull\b|\[object Object\]|\{\{|\{%/)
 
     def self.plugin_dir = ENV.fetch(PLUGIN_DIR_ENV_KEY, Dir.pwd)

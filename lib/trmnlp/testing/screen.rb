@@ -200,6 +200,8 @@ module TRMNLP
         end
       end
 
+      def requests = result.requests
+
       # Script errors, unhandled rejections, console.error lines and files that failed to load.
       def problems = evaluate('window.__trmnlpProblems || []')
 

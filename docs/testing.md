@@ -280,6 +280,7 @@ Every screen is checked for leaked values:
 - `[object Object]`
 - `Liquid error`
 - `Missing template`, drawn for a view with no markup file and no shared markup
+- `Large payload received`, drawn when the merge variables pass TRMNL's 100 kB limit
 - Raw `{{`
 - Raw `{%`
 
@@ -293,6 +294,7 @@ The full view is also drawn with each option of every select field, and with eac
 
 - A field with more than 20 options is drawn with its first and last.
 - The options are drawn on the first screen.
+- Each option's transform must run without error, and a mock must answer each request it makes.
 
 The group can set its own values:
 
