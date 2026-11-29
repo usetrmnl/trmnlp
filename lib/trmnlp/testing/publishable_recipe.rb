@@ -55,7 +55,7 @@ RSpec.shared_examples 'a publishable recipe' do |screens: TRMNLP::Testing::PUBLI
   end
 
   def draw_cleanly
-    have_no_problems.and(have_no_leaked_text)
+    have_no_problems.and(have_no_leaked_text).and(have_ink)
                     .and(have_no_text_clamped_with_room_to_spare).and(have_no_overlapping_text).and(have_no_cut_text)
   end
 

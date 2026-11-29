@@ -158,6 +158,28 @@ RSpec::Matchers.define :have_no_cut_text do
   end
 end
 
+# A layout with no ink is a blank screen: a capture taken before the page drew, or images that never loaded.
+RSpec::Matchers.define :have_ink do
+  match do |screen|
+    TRMNLP::Testing::InkCount.new(screen.png_path, area: inside_corners(screen)).pixels.positive?
+  end
+
+  # The layout without the view's rounded corners, which stand out on a 1-bit mashup.
+  def inside_corners(screen)
+    return unless screen.has_css?('.layout', wait: false)
+
+    box = screen.box('.layout')
+    inset = screen.evaluate("parseFloat(getComputedStyle(document.querySelector('.view')).borderRadius) || 0").ceil
+    TRMNLP::Testing::Screen::Box.new(left: box.left + inset, top: box.top + inset, right: box.right - inset,
+                                     bottom: box.bottom - inset, width: box.width - (2 * inset),
+                                     height: box.height - (2 * inset))
+  end
+
+  failure_message do |screen|
+    "expected #{screen.inspect} to draw its content, but it draws nothing in its layout: the screen is blank."
+  end
+end
+
 RSpec::Matchers.define :have_no_problems do
   match { |screen| screen.problems.empty? }
   failure_message { |screen| "expected no problems on #{screen.inspect}, but: #{screen.problems.join('; ')}" }
