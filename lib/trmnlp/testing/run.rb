@@ -44,7 +44,10 @@ module TRMNLP
       end
 
       def transform(device: {})
-        call { |context| { data: context.user_data_assembler.call(device:) } }
+        call do |context|
+          assembler = context.user_data_assembler
+          { data: assembler.call(device: assembler.device_from_params(device)) }
+        end
       end
 
       # screen: what the page's screen looks like: screen_classes:, theme:, scale: and text_scale:.

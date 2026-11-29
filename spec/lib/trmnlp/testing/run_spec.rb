@@ -53,6 +53,12 @@ RSpec.describe TRMNLP::Testing::Run do
       expect(result.data).to include('items' => %w[a b], 'word' => 'mocked')
     end
 
+    it 'gives the transform the device it is run for' do
+      device = { width: 1872, height: 1404, model: 'v2', bit_depth: 4 }
+
+      expect(run.transform(device:).data.dig('trmnl', 'device')).to include('model' => 'v2', 'width' => 1872)
+    end
+
     it 'starts from the given state and answers the next one' do
       expect(result.state).to eq('runs' => 5)
     end
