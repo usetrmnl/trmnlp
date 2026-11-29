@@ -45,6 +45,24 @@ RSpec.describe TRMNLP::Lint::Checks::FrameworkElementsUsed do
       end
     end
 
+    context 'when the markup draws images and no text' do
+      let(:markup) { '<style>.art { transform: rotate(-90deg) }</style><div class="art bg-month"></div><!-- art -->' }
+
+      it 'passes' do
+        expect(check.issues).to be_empty
+      end
+    end
+
+    context 'when a script writes the text' do
+      let(:markup) do
+        '<style>.big { font-size: 40px }</style><div id="t" class="big"></div><script>t.textContent = "72°"</script>'
+      end
+
+      it 'reports the issue' do
+        expect(check.issues).not_to be_empty
+      end
+    end
+
     context 'when the markup has no <style> block' do
       let(:markup) { '<div class="big">72°</div>' }
 

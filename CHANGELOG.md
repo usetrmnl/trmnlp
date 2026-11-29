@@ -4,6 +4,7 @@
 ## Unreleased
 
 - A mock key in `trmnlp test` can end with the request body after a space, such as `'POST https://api.example.com/search {"mode":"news"}'`, with `*` wildcards. A `tests/mocks.json` can now answer POST requests to one url that differ only in their body, such as one per option of a select. Before, they all got the first answer.
+- `trmnlp lint`: `framework_elements_used` passes markup that draws no text, such as art made of images. Before, it asked an image-only recipe to use title, value, label or description.
 
 ## 0.34.1
 
