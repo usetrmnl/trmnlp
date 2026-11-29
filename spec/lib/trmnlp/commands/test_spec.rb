@@ -336,6 +336,15 @@ RSpec.describe 'trmnlp test' do
       end
     end
 
+    context 'when a view draws nothing' do
+      let(:quadrant) { '<div class="layout"><span class="title">{{ missing }}</span></div>' }
+
+      it 'names the blank view' do
+        expect(run_tests.first).to include('draws the quadrant view on og_test without page errors')
+          .and include('draws nothing in its layout')
+      end
+    end
+
     context 'when a view shows a leaked value' do
       let(:quadrant) { greeting_markup.sub('{{ greeting }}', '{{ greeting }} undefined') }
 
@@ -525,7 +534,7 @@ RSpec.describe 'trmnlp test' do
       before do
         File.write(File.join(plugin_dir, 'src', 'transform.rb'), "def run(input) = { 'city' => input['city'] }")
         missing = "{% if city != 'Lisbon' or trmnl.system.timestamp_utc != 1893571200 %} undefined{% endif %}"
-        markup = greeting_markup.sub('</span>', "#{missing}</span>")
+        markup = greeting_markup.sub('{{ greeting }}', '{{ city }}').sub('</span>', "#{missing}</span>")
         %w[full half_horizontal half_vertical quadrant].each do |view|
           File.write(File.join(plugin_dir, 'src', "#{view}.liquid"), markup)
         end

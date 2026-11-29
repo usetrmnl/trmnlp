@@ -274,6 +274,8 @@ Every request the polling or the transform makes must have a mock. A request wit
 
 Every screen must show its text whole. A line whose glyphs reach past a box that hides its overflow, past the screen, or under the title bar fails, unless the box cuts it on purpose with an ellipsis or `data-clamp`.
 
+Every screen must draw something in its layout. A layout with no ink is a blank screen: the page was captured before it drew, or its images never loaded. This takes each screen's PNG.
+
 Every screen is checked for leaked values:
 
 - `undefined`
