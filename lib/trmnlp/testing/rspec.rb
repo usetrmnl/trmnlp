@@ -149,6 +149,15 @@ RSpec::Matchers.define :have_no_overlapping_text do
   end
 end
 
+# Text a box or the screen's edge hides, or that runs under the title bar: the reader sees part of it or none.
+RSpec::Matchers.define :have_no_cut_text do
+  match { |screen| screen.cut_text.empty? }
+  failure_message do |screen|
+    "expected no text cut by its box or the title bar on #{screen.inspect}, but it draws " \
+      "#{screen.cut_text.join('; ')}."
+  end
+end
+
 RSpec::Matchers.define :have_no_problems do
   match { |screen| screen.problems.empty? }
   failure_message { |screen| "expected no problems on #{screen.inspect}, but: #{screen.problems.join('; ')}" }

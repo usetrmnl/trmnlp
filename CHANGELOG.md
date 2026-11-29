@@ -13,6 +13,7 @@
 - `trmnlp test` sets `trmnl.device.orientation` to `portrait` on a portrait screen, as TRMNL does. Before, it was always `landscape`, so a view that checks `trmnl.device.orientation` drew its landscape layout on TRMNL X portrait.
 - `trmnl.transform(device:)` in `trmnlp test` gives the transform the device it asks for. Before, every transform saw a TRMNL OG at 800x480 in `trmnl.device`, whatever device the example named.
 - `it_behaves_like 'a publishable recipe'`: each option screen also fails when its transform raises or when a request it makes has no mock, and every screen fails when it draws "Large payload received". Before, an option screen that drew its error state or no data passed.
+- `it_behaves_like 'a publishable recipe'` fails a screen whose text a box cuts, the screen's edge hides or the title bar covers, with the new `have_no_cut_text` matcher. Text cut on purpose with an ellipsis or `data-clamp` passes. Before, a list row cut in half by the title bar, or a number cut at the right edge of its box, passed.
 
 ## 0.34.1
 
