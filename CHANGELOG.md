@@ -10,6 +10,7 @@
 - `trmnlp lint`: `custom_fields_used` counts a field whose name the markup or transform builds, such as `line_{{ n }}` in Liquid or `` `email_${n}` `` in JavaScript, as used.
 - `trmnlp lint`: `framework_elements_used` no longer counts the title in the title bar, which keeps the framework's size whatever the rest of the markup does. A class a Liquid variable or a script puts on an element counts when it names a size, such as `value--large`.
 - `trmnlp lint`: `framework_elements_used` passes markup that draws no text, such as art made of images. Before, it asked an image-only recipe to use title, value, label or description.
+- `trmnlp test` sets `trmnl.device.orientation` to `portrait` on a portrait screen, as TRMNL does. Before, it was always `landscape`, so a view that checks `trmnl.device.orientation` drew its landscape layout on TRMNL X portrait.
 
 ## 0.34.1
 

@@ -134,6 +134,7 @@ RSpec.describe TRMNLP::Commands::Build do
       end
       let(:x) do
         TRMNLP::Testing::DeviceModels::Device.new(name: 'v2', width: 1404, height: 1872, bit_depth: 4,
+                                                  orientation: 'portrait',
                                                   screen_classes: 'screen screen--v2 screen--lg screen--portrait',
                                                   image_size_limit: nil, palette_colors: nil, palette_id: nil)
       end
