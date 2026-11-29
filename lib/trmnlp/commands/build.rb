@@ -86,7 +86,7 @@ module TRMNLP
 
         orientation = model.values_at('width', 'height') == size ? 'landscape' : 'portrait'
         device = Testing::DeviceModels.find(model['name'], orientation: orientation.to_sym)
-        device.render_params.merge(orientation:, screen_classes: device.screen_classes)
+        device.render_params.merge(screen_classes: device.screen_classes)
       rescue TestingError => e
         reporter.info(reporter.yellow("Drawing #{size.join('x')} without a TRMNL model's layout: #{e.message}"))
         nil
