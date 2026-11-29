@@ -13,7 +13,11 @@ module TRMNLP
 
       Device = Data.define(:name, :width, :height, :bit_depth, :orientation, :screen_classes, :image_size_limit,
                            :palette_colors, :palette_id) do
-        def render_params = { width:, height:, model: name, bit_depth:, orientation: }
+        # trmnl.device keeps the model's own width and height when the page is turned, as on TRMNL.
+        def render_params
+          panel_width, panel_height = orientation == 'portrait' ? [height, width] : [width, height]
+          { width: panel_width, height: panel_height, model: name, bit_depth:, orientation: }
+        end
       end
 
       module_function

@@ -25,6 +25,10 @@ RSpec.describe TRMNLP::Testing::DeviceModels do
         .to have_attributes(width: 480, height: 800, screen_classes: end_with('screen--portrait'))
     end
 
+    it "sends the model's own width and height in portrait, as TRMNL's trmnl.device does" do
+      expect(described_class.find('og_plus', orientation: :portrait).render_params).to include(width: 800, height: 480)
+    end
+
     it 'sends the orientation, as TRMNL sets trmnl.device.orientation' do
       expect(described_class.find('og_plus', orientation: :portrait).render_params).to include(orientation: 'portrait')
     end
