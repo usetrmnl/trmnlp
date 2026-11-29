@@ -1,7 +1,7 @@
 
 # Changelog
 
-## Unreleased
+## 0.35.0
 
 - A mock key in `trmnlp test` can end with the request body after a space, such as `'POST https://api.example.com/search {"mode":"news"}'`, with `*` wildcards. A `tests/mocks.json` can now answer POST requests to one url that differ only in their body, such as one per option of a select. Before, they all got the first answer.
 - `trmnlp lint`: `author_contact_method` no longer takes a link in the `author_bio` description to the site the plugin reads its data from as a way to reach the author. An email address, a GitHub link or a web link in their own keys still count.
