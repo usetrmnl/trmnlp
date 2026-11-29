@@ -4,6 +4,7 @@
 ## Unreleased
 
 - A mock key in `trmnlp test` can end with the request body after a space, such as `'POST https://api.example.com/search {"mode":"news"}'`, with `*` wildcards. A `tests/mocks.json` can now answer POST requests to one url that differ only in their body, such as one per option of a select. Before, they all got the first answer.
+- `trmnlp lint`: `author_contact_method` no longer takes a link in the `author_bio` description to the site the plugin reads its data from as a way to reach the author. An email address, a GitHub link or a web link in their own keys still count.
 - `trmnlp lint`: `custom_fields_values_spelled` reports markup or a transform that reads `custom_field_values`. TRMNL has only `trmnl.plugin_settings.custom_fields_values`, so the misspelled name is always empty and a setting that reads it does nothing.
 - `trmnlp lint`: `no_style_restyling_framework` leaves font sizes in `.screen--frame` rules alone. They draw on the TRMNL Frame only, one fixed screen.
 - `trmnlp lint`: `custom_fields_used` counts a field whose name the markup or transform builds, such as `line_{{ n }}` in Liquid or `` `email_${n}` `` in JavaScript, as used.

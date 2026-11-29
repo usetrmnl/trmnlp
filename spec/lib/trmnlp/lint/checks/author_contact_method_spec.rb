@@ -7,7 +7,10 @@ require 'trmnlp/lint/checks/author_contact_method'
 RSpec.describe TRMNLP::Lint::Checks::AuthorContactMethod do
   subject(:check) { described_class.new(source) }
 
-  let(:source) { instance_double(TRMNLP::Lint::Source, custom_field_definitions: definitions) }
+  let(:source) do
+    instance_double(TRMNLP::Lint::Source, custom_field_definitions: definitions, all_markup: '', transform_code: '',
+                                          settings: { 'polling_url' => 'https://api.weather.example/metar' })
+  end
   let(:definitions) { [{ 'keyname' => 'about', 'field_type' => 'author_bio', 'name' => 'About' }.merge(contact)] }
 
   describe '#issues' do
@@ -49,6 +52,18 @@ RSpec.describe TRMNLP::Lint::Checks::AuthorContactMethod do
 
     context 'with a web link in the description' do
       let(:contact) { { 'description' => 'Issues go to https://example.com/issues' } }
+
+      it_behaves_like 'a recipe with a contact method'
+    end
+
+    context 'with only a link to the data source in the description' do
+      let(:contact) { { 'description' => 'Data from <a href="https://api.weather.example/docs/">the weather service</a>.' } }
+
+      it_behaves_like 'a recipe without a contact method'
+    end
+
+    context 'with a link to the data source as the web link' do
+      let(:contact) { { 'learn_more_url' => 'https://api.weather.example' } }
 
       it_behaves_like 'a recipe with a contact method'
     end
