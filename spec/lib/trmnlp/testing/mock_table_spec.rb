@@ -59,6 +59,14 @@ RSpec.describe TRMNLP::Testing::MockTable do
       end
     end
 
+    context 'with a space in the url' do
+      let(:mocks) { { 'https://api.test/search?q=new york' => 'city' } }
+
+      it 'matches the url' do
+        expect(table.answer('GET', 'https://api.test/search?q=new york').body).to eq('city')
+      end
+    end
+
     context 'with a list of answers' do
       let(:mocks) { { 'https://api.test/a' => [{ status: 500 }, { body: 'ok' }] } }
 

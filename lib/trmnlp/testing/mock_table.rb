@@ -89,11 +89,18 @@ module TRMNLP
         verb = key[METHOD_PREFIX, 1]
         return false if verb && verb != request[:method]
 
-        pattern, body = key.sub(METHOD_PREFIX, '').split(' ', 2)
-        return false if body && !glob(body).match?(request[:body].to_s)
+        # A url may hold a space, so the whole key is tried as the url before a body is split off.
+        pattern = key.sub(METHOD_PREFIX, '')
+        url_matches?(pattern, request[:url]) || body_after_url_matches?(pattern, request)
+      end
 
-        target = pattern.include?('?') ? request[:url] : request[:url].split('?', 2).first
-        glob(pattern).match?(target)
+      def body_after_url_matches?(pattern, request)
+        url, body = pattern.split(' ', 2)
+        !body.nil? && glob(body).match?(request[:body].to_s) && url_matches?(url, request[:url])
+      end
+
+      def url_matches?(pattern, url)
+        glob(pattern).match?(pattern.include?('?') ? url : url.split('?', 2).first)
       end
 
       def glob(pattern) = /\A#{Regexp.escape(pattern).gsub('\*', '.*')}\z/m
