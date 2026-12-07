@@ -1,6 +1,11 @@
 
 # Changelog
 
+## Unreleased
+
+- A mock key in `trmnlp test` matches a url that holds a space, such as `'https://api.example.com/search?q=new york'`. Before, the text after the space was taken as a request body, so the url never matched its own mock and every screen drew the error state.
+- `have_no_cut_text` and `it_behaves_like 'a publishable recipe'` pass a screen whose title bar is hidden or sits above the layout. Before, every text on such a screen counted as past the title bar.
+
 ## 0.35.0
 
 - A mock key in `trmnlp test` can end with the request body after a space, such as `'POST https://api.example.com/search {"mode":"news"}'`, with `*` wildcards. A `tests/mocks.json` can now answer POST requests to one url that differ only in their body, such as one per option of a select. Before, they all got the first answer.
