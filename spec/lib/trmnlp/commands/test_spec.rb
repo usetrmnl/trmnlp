@@ -336,6 +336,24 @@ RSpec.describe 'trmnlp test' do
       end
     end
 
+    context 'when the title bar is hidden' do
+      let(:quadrant) do
+        %(#{greeting_markup}<div class="title_bar" style="display: none"><span class="title">Rows</span></div>)
+      end
+
+      it 'passes the text' do
+        expect(run_tests.first).to include('14 examples, 0 failures')
+      end
+    end
+
+    context 'when the title bar sits above the layout' do
+      let(:quadrant) { %(<div class="title_bar"><span class="title">Rows</span></div>#{greeting_markup}) }
+
+      it 'passes the text below it' do
+        expect(run_tests.first).to include('14 examples, 0 failures')
+      end
+    end
+
     context 'when a view draws nothing' do
       let(:quadrant) { '<div class="layout"><span class="title">{{ missing }}</span></div>' }
 
