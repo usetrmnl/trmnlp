@@ -1,6 +1,10 @@
 
 # Changelog
 
+## Unreleased
+
+- `trmnlp serve` keeps the data below the preview highlighted and scrolling in its box after a poll or an edit. Before, the first refresh dropped the highlighting, and one long line in the data, such as a long string, widened the whole page.
+
 ## 0.35.1
 
 - A mock key in `trmnlp test` matches a url that holds a space, such as `'https://api.example.com/search?q=new york'`. Before, the text after the space was taken as a request body, so the url never matched its own mock and every screen drew the error state.
