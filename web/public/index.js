@@ -279,6 +279,24 @@ trmnlp.addFieldRowWithHint = function (container, key, value, placeholder, isReq
   container.appendChild(row);
 };
 
+// A screen wider than the window, such as the TRMNL Frame's 2560 by 1440, is shown scaled down to fit.
+// The iframe keeps the device's CSS size, so the page inside lays out and measures as on the device.
+trmnlp.fitPreview = function () {
+  const iframe = trmnlp.iframe;
+  const width = parseFloat(iframe.style.width);
+  const height = parseFloat(iframe.style.height);
+  const left = iframe.parentElement.getBoundingClientRect().left;
+  const borders = iframe.offsetWidth - iframe.clientWidth;
+  const available = document.documentElement.clientWidth - 2 * left - borders;
+  const scale = Math.min(1, available / width);
+
+  iframe.style.transform = scale < 1 ? `scale(${scale})` : "";
+  iframe.style.transformOrigin = "0 0";
+  iframe.style.marginRight = `${(scale - 1) * width}px`;
+  iframe.style.marginBottom = `${(scale - 1) * height}px`;
+  iframe.title = scale < 1 ? `Shown at ${Math.round(scale * 100)}%` : "";
+};
+
 trmnlp.escapeHtml = function (text) {
   const div = document.createElement('div');
   div.textContent = text;
@@ -323,9 +341,12 @@ document.addEventListener("DOMContentLoaded", async function () {
     trmnlp.spinner.style.display = "none";
   });
 
+  window.addEventListener("resize", trmnlp.fitPreview);
+
   document.getElementById('picker-form').addEventListener('trmnl:change', (event) => {
     trmnlp.iframe.style.width = `${event.detail.width}px`;
     trmnlp.iframe.style.height = `${event.detail.height}px`;
+    trmnlp.fitPreview();
 
     trmnlp.fetchPreview(event.detail);
     trmnlp.refreshUserData(event.detail);
