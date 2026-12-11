@@ -1,6 +1,10 @@
 
 # Changelog
 
+## Unreleased
+
+- `trmnlp serve`'s HTML preview draws a recipe that sets its own `--pixel-ratio` at the scale that fills the preview frame, as the device does. A recipe that lays the TRMNL Frame out at 1280 by 720 and draws it at twice the size filled only the frame's top-left quarter, because the preview held every screen at a pixel ratio of 1. A device TRMNL scales, such as the TRMNL X, still shows at its CSS size.
+
 ## 0.35.1
 
 - A mock key in `trmnlp test` matches a url that holds a space, such as `'https://api.example.com/search?q=new york'`. Before, the text after the space was taken as a request body, so the url never matched its own mock and every screen drew the error state.
