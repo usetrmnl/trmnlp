@@ -4,6 +4,7 @@
 ## Unreleased
 
 - `trmnlp serve` scales a screen wider than the window down to fit it, such as the TRMNL Frame at 2560 by 1440. Before, only its top-left corner showed. The page inside keeps the device's size, so it lays out as on the device.
+- `trmnlp serve` keeps the data below the preview highlighted and scrolling in its box after a poll or an edit. Before, the first refresh dropped the highlighting, and one long line in the data, such as a long string, widened the whole page.
 - `trmnlp build` and `serve` draw markup with accented letters or dashes when the locale is not UTF-8, such as `LC_ALL=C`. Before, every page held `Liquid error: Invalid template encoding`.
 
 ## 0.35.1
