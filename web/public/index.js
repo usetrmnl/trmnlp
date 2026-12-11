@@ -13,8 +13,7 @@ trmnlp.connectLiveRender = function () {
 
     if (payload.type === "reload") {
       trmnlp.fetchPreview();
-      trmnlp.userData.textContent = JSON.stringify(payload.user_data, null, 2);
-      hljs.highlightAll();
+      trmnlp.showUserData(JSON.stringify(payload.user_data, null, 2));
     }
   };
 };
@@ -74,14 +73,22 @@ trmnlp.fetchPreview = function (pickerState) {
   trmnlp.iframe.src = src;
 };
 
+// The text goes in the <code>: replacing the <pre>'s text removed it, and with it the
+// highlighting and the width cap, so one long line widened the whole page.
+trmnlp.showUserData = function (text) {
+  const code = trmnlp.userData.querySelector("code");
+  code.textContent = text;
+  delete code.dataset.highlighted;
+  hljs.highlightElement(code);
+};
+
 trmnlp.refreshUserData = async function (state) {
   if (!state) return;
   const params = trmnlp.deviceParams(state);
   try {
     const response = await fetch(`/data?${params}`);
     if (!response.ok) return;
-    trmnlp.userData.textContent = await response.text();
-    hljs.highlightAll();
+    trmnlp.showUserData(await response.text());
   } catch (e) {
     console.warn("Failed to refresh user-data:", e);
   }
