@@ -1,6 +1,10 @@
 
 # Changelog
 
+## Unreleased
+
+- `trmnlp serve` scales a screen wider than the window down to fit it, such as the TRMNL Frame at 2560 by 1440. Before, only its top-left corner showed. The page inside keeps the device's size, so it lays out as on the device.
+
 ## 0.35.1
 
 - A mock key in `trmnlp test` matches a url that holds a space, such as `'https://api.example.com/search?q=new york'`. Before, the text after the space was taken as a request body, so the url never matched its own mock and every screen drew the error state.
