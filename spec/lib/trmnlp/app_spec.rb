@@ -249,6 +249,8 @@ RSpec.describe TRMNLP::App do
     let(:pool) { TRMNLP::BrowserPool.new(driver_factory: TRMNLP::FirefoxDriver.method(:build), max_size: 1) }
     let(:screenshot) { TRMNLP::Screenshot.new(pool:) }
     let(:device) { { width: 1872, height: 1404, screen_classes: 'screen screen--4bit screen--v2 screen--lg' } }
+    # serve's preview frame has the device's CSS size.
+    let(:frame) { [1040, 780] }
     let(:shown) { '[...document.querySelectorAll(".view")].map((view) => view.innerText).join()' }
     let(:rows) { (1..20).map { "<tr><td><span class='label'>Row #{it}</span></td></tr>" }.join }
     let(:table) { %(<table class="table" data-table-limit="true"><tbody>#{rows}</tbody></table>) }
@@ -279,7 +281,7 @@ RSpec.describe TRMNLP::App do
 
     def in_browser(page)
       pool.with_driver do |driver|
-        screenshot.show(driver, '<html></html>', device[:width], device[:height])
+        screenshot.show(driver, '<html></html>', *frame)
         driver.navigate.to('about:blank')
         driver.execute_script('document.open(); document.write(arguments[0]); document.close();', page)
         Selenium::WebDriver::Wait.new(timeout: 20).until { driver.execute_script("return !document.getElementById('trmnlp-layout-pass')") }
@@ -300,6 +302,19 @@ RSpec.describe TRMNLP::App do
     it 'shows the screen at its CSS size, the size of the preview frame' do
       width = 'return document.querySelector(".screen").getBoundingClientRect().width'
       expect(in_browser(preview(table)) { it.execute_script(width) }).to eq(1040)
+    end
+
+    context 'when the recipe lays the TRMNL Frame out at half size and draws it at twice the size' do
+      let(:device) { { width: 2560, height: 1440, screen_classes: 'screen screen--color-6a screen--frame screen--md' } }
+      let(:frame) { [2560, 1440] }
+      let(:half_size) do
+        '<style>.trmnl .screen.screen--frame { --screen-w: 1280px; --screen-h: 720px; --pixel-ratio: 2; }</style>'
+      end
+
+      it 'draws the screen at the recipe\'s scale, filling the preview frame' do
+        size = 'const box = document.querySelector(".screen").getBoundingClientRect(); return [box.width, box.height]'
+        expect(in_browser(preview(half_size + table)) { it.execute_script(size) }).to eq([2560, 1440])
+      end
     end
   end
 

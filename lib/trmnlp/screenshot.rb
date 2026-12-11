@@ -49,6 +49,13 @@ module TRMNLP
       Promise.race([window.TRMNLMaps.refresh(), timeout]).then(() => done(true), () => done(false));
     JS
 
+    # The preview frame has the device's CSS size. A recipe that lays the screen out smaller and sets its own
+    # --pixel-ratio, as one may for the TRMNL Frame, is drawn at the scale that fills the frame, as on the device.
+    FILL_PREVIEW_FRAME = <<~JS
+      const screen = document.querySelector('.trmnl .screen');
+      if (screen?.offsetWidth) screen.style.setProperty('--pixel-ratio', String(window.innerWidth / screen.offsetWidth), 'important');
+    JS
+
     # The live preview settles in the page as a capture does, then stays still, as the device shows it.
     SETTLE_LIVE_PREVIEW = <<~JS.freeze
       (async () => {
@@ -58,6 +65,7 @@ module TRMNLP
         const readyBy = Date.now() + 1000 * %d;
         while (!ready() && Date.now() < readyBy) await sleep(50);
         if (document.fonts) await Promise.race([document.fonts.ready, sleep(#{FONTS_TIMEOUT_SECONDS * 1000})]);
+        #{FILL_PREVIEW_FRAME}
         if (typeof window.TRMNLMaps?.refresh !== 'function') {
           #{FREEZE_TIMERS}
           #{APPLY_CAPTURE_SCALE}
@@ -69,7 +77,7 @@ module TRMNLP
       })();
     JS
 
-    # The preview frame has the device's CSS size, so the screen stays unscaled there.
+    # The preview frame has the device's CSS size, so a device TRMNL scales stays unscaled there.
     LIVE_PREVIEW_SIZE_STYLE = '<style>.trmnl .screen { --pixel-ratio: 1 !important; }</style>'
 
     def self.live_preview(html)
