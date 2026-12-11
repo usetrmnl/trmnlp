@@ -110,8 +110,9 @@ RSpec.describe TRMNLP::Testing::Report do
                      view:, problems: [], evaluate: [], asset_swaps: [])
   end
 
-  context 'with two examples, opened in a 1920px wide window' do
-    let(:driver) { TRMNLP::FirefoxDriver.build.tap { it.manage.window.resize_to(1920, 1200) } }
+  context 'with two examples, opened in a wide window' do
+    let(:window_width) { 1920 }
+    let(:driver) { TRMNLP::FirefoxDriver.build.tap { it.manage.window.resize_to(window_width, 1200) } }
 
     before do
       example_running(passed) do
@@ -142,6 +143,17 @@ RSpec.describe TRMNLP::Testing::Report do
     it 'draws each screen at its own size, up to 640px wide' do
       expect(driver.execute_script("return [...document.querySelectorAll('.frame img')].map((i) => i.offsetWidth)"))
         .to eq([640, 640, 400])
+    end
+
+    context 'when the window is narrower than a screen' do
+      let(:window_width) { 500 }
+
+      it 'keeps each screen inside its frame, under its outlines' do
+        overflow = 'return [...document.querySelectorAll(".frame")].map((f) => ' \
+                   'f.querySelector("img").offsetWidth - f.clientWidth)'
+
+        expect(driver.execute_script(overflow)).to all(eq(0))
+      end
     end
   end
 
