@@ -61,6 +61,24 @@ RSpec.describe TRMNLP::Renderer do
       expect(renderer.send(:render_liquid_template, 'nonexistent')).to eq('<p>shared 2</p>')
     end
 
+    context 'when the process locale is not UTF-8' do
+      around do |example|
+        previous = Encoding.default_external
+        Encoding.default_external = Encoding::US_ASCII
+        example.run
+      ensure
+        Encoding.default_external = previous
+      end
+
+      it 'draws a template with non-ASCII text' do
+        shared = Pathname.new(Dir.mktmpdir).join('shared.liquid')
+        shared.write('<p>Pêche — über ły</p>', encoding: 'UTF-8')
+        allow(paths).to receive(:shared_template).and_return(shared)
+
+        expect(renderer.send(:render_liquid_template, 'nonexistent')).to eq('<p>Pêche — über ły</p>')
+      end
+    end
+
     it 'raises RenderError when the template is missing' do
       expect { renderer.send(:render_liquid_template, 'nonexistent') }
         .to raise_error(TRMNLP::RenderError, /Missing template/)
