@@ -22,7 +22,7 @@ module TRMNLP
   module Testing
     PLUGIN_DIR_ENV_KEY = 'TRMNLP_PLUGIN_DIR'
     # What a page draws when its data or one of its templates is missing.
-    LEAKED_TEXT_PATTERN = Regexp.union(/Missing template|Liquid (?:syntax )?error/,
+    LEAKED_TEXT_PATTERN = Regexp.union(/Missing template|Liquid (?:syntax )?error|Large payload received/,
                                        /\bundefined\b|\bNaN\b|\bnull\b|\[object Object\]|\{\{|\{%/)
 
     def self.plugin_dir = ENV.fetch(PLUGIN_DIR_ENV_KEY, Dir.pwd)
@@ -146,6 +146,37 @@ RSpec::Matchers.define :have_no_overlapping_text do
   failure_message do |screen|
     "expected no text drawn over other text on #{screen.inspect}, but it draws #{screen.overlapping_text.join('; ')} " \
       'over each other.'
+  end
+end
+
+# Text a box or the screen's edge hides, or that runs under the title bar: the reader sees part of it or none.
+RSpec::Matchers.define :have_no_cut_text do
+  match { |screen| screen.cut_text.empty? }
+  failure_message do |screen|
+    "expected no text cut by its box or the title bar on #{screen.inspect}, but it draws " \
+      "#{screen.cut_text.join('; ')}."
+  end
+end
+
+# A layout with no ink is a blank screen: a capture taken before the page drew, or images that never loaded.
+RSpec::Matchers.define :have_ink do
+  match do |screen|
+    TRMNLP::Testing::InkCount.new(screen.png_path, area: inside_corners(screen)).pixels.positive?
+  end
+
+  # The layout without the view's rounded corners, which stand out on a 1-bit mashup.
+  def inside_corners(screen)
+    return unless screen.has_css?('.layout', wait: false)
+
+    box = screen.box('.layout')
+    inset = screen.evaluate("parseFloat(getComputedStyle(document.querySelector('.view')).borderRadius) || 0").ceil
+    TRMNLP::Testing::Screen::Box.new(left: box.left + inset, top: box.top + inset, right: box.right - inset,
+                                     bottom: box.bottom - inset, width: box.width - (2 * inset),
+                                     height: box.height - (2 * inset))
+  end
+
+  failure_message do |screen|
+    "expected #{screen.inspect} to draw its content, but it draws nothing in its layout: the screen is blank."
   end
 end
 

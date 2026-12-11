@@ -44,6 +44,25 @@ RSpec.describe TRMNLP::Lint::Checks::CustomFieldsUsed do
       end
     end
 
+    context 'when the markup builds the name with Liquid' do
+      let(:field_values) { { 'line_2' => 'value' } }
+      let(:markup) { '{% for n in (1..4) %}{% capture key %}line_{{ n }}{% endcapture %}{{ cfv[key] }}{% endfor %}' }
+
+      it 'passes' do
+        expect(check.issues).to be_empty
+      end
+    end
+
+    context 'when the transform builds the name in a template string' do
+      let(:field_values) { { 'email_3' => 'value' } }
+      let(:markup) { '<p>{{ packages }}</p>' }
+      let(:transform) { 'const email = settings[`email_${n}`];' }
+
+      it 'passes' do
+        expect(check.issues).to be_empty
+      end
+    end
+
     context 'when a custom field is referenced in the markup' do
       let(:field_values) { { 'headline' => 'value' } }
       let(:markup) { '<p>{{ headline }}</p>' }

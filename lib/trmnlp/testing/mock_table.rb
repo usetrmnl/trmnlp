@@ -7,7 +7,8 @@ module TRMNLP
     # A test's canned answers for the requests a run makes, and the record of those requests. Polling asks it
     # through #call, standing in for OutboundRequest; the transform's requests reach it through MockProxy.
     #
-    # Keys are urls: exact, with `*` wildcards, or a Regexp; a key may start with a method ("POST https://...").
+    # Keys are urls: exact, with `*` wildcards, or a Regexp; a key may start with a method ("POST https://...")
+    # and end with the request body after a space, which takes `*` wildcards too.
     # A value is an answer ({ json:, body:, status:, headers:, delay:, body_delay:, advance_clock:, error: :reset }),
     # in seconds where it is a time; a String body,
     # a lambda that takes the request and returns an answer, or an Array of answers used in order.
@@ -88,10 +89,21 @@ module TRMNLP
         verb = key[METHOD_PREFIX, 1]
         return false if verb && verb != request[:method]
 
+        # A url may hold a space, so the whole key is tried as the url before a body is split off.
         pattern = key.sub(METHOD_PREFIX, '')
-        target = pattern.include?('?') ? request[:url] : request[:url].split('?', 2).first
-        /\A#{Regexp.escape(pattern).gsub('\*', '.*')}\z/.match?(target)
+        url_matches?(pattern, request[:url]) || body_after_url_matches?(pattern, request)
       end
+
+      def body_after_url_matches?(pattern, request)
+        url, body = pattern.split(' ', 2)
+        !body.nil? && glob(body).match?(request[:body].to_s) && url_matches?(url, request[:url])
+      end
+
+      def url_matches?(pattern, url)
+        glob(pattern).match?(pattern.include?('?') ? url : url.split('?', 2).first)
+      end
+
+      def glob(pattern) = /\A#{Regexp.escape(pattern).gsub('\*', '.*')}\z/m
 
       def record(entry)
         @lock.synchronize { @requests << entry }

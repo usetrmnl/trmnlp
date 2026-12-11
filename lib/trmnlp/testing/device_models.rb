@@ -11,9 +11,13 @@ module TRMNLP
     module DeviceModels
       API_URL = 'https://trmnl.com/api'
 
-      Device = Data.define(:name, :width, :height, :bit_depth, :screen_classes, :image_size_limit,
+      Device = Data.define(:name, :width, :height, :bit_depth, :orientation, :screen_classes, :image_size_limit,
                            :palette_colors, :palette_id) do
-        def render_params = { width:, height:, model: name, bit_depth: }
+        # trmnl.device keeps the model's own width and height when the page is turned, as on TRMNL.
+        def render_params
+          panel_width, panel_height = orientation == 'portrait' ? [height, width] : [width, height]
+          { width: panel_width, height: panel_height, model: name, bit_depth:, orientation: }
+        end
       end
 
       module_function
@@ -30,6 +34,7 @@ module TRMNLP
         width, height = portrait ? model.values_at('height', 'width') : model.values_at('width', 'height')
         chosen = palette_for(model, palette)
         Device.new(name: model['name'], width:, height:, bit_depth: bit_depth(model, chosen),
+                   orientation: portrait ? 'portrait' : 'landscape',
                    screen_classes: screen_classes(model, chosen, portrait), image_size_limit: model['image_size_limit'],
                    palette_colors: chosen&.dig('colors'), palette_id: chosen&.fetch('id'))
       end
@@ -74,7 +79,8 @@ module TRMNLP
       def custom(device)
         device = device.transform_keys(&:to_sym)
         Device.new(name: device.fetch(:model, 'custom'), width: device.fetch(:width), height: device.fetch(:height),
-                   bit_depth: device.fetch(:bit_depth, 1), screen_classes: device[:screen_classes],
+                   bit_depth: device.fetch(:bit_depth, 1), orientation: device.fetch(:orientation, 'landscape').to_s,
+                   screen_classes: device[:screen_classes],
                    image_size_limit: device[:image_size_limit], palette_colors: device[:palette_colors],
                    palette_id: device[:palette_id])
       end

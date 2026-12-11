@@ -12,7 +12,8 @@ module TRMNLP
         STYLE_BLOCK = %r{<style\b[^>]*>(.*?)</style>}mi
         RULE = /([^{}]*)\{([^{}]*)\}/
         FIXED_FONT_SIZE = /font-size\s*:\s*[\d.]+\s*(?:px|pt)\b/i
-        SVG_OR_CHART = /(?:\A|[\s>+~,])(?:svg|text|tspan)\b|highcharts|chart/i
+        # SVG and chart text, and the TRMNL Frame: one fixed screen, where a fixed size is what the author means.
+        LEFT_ALONE = /(?:\A|[\s>+~,])(?:svg|text|tspan)\b|highcharts|chart|\.screen--frame\b/i
         KINDS = {
           font_size: ['A <style> block sets font-size in px or pt, so the text keeps one size on every screen. ' \
                       'Use the element sizes (label, value, description, title) with lg: steps.',
@@ -47,7 +48,7 @@ module TRMNLP
         def style_block_offsets(css)
           offsets = css.to_enum(:scan, RULE).filter_map do
             selector, declarations = Regexp.last_match.captures
-            next if selector.match?(SVG_OR_CHART) || !declarations.match?(FIXED_FONT_SIZE)
+            next if selector.match?(LEFT_ALONE) || !declarations.match?(FIXED_FONT_SIZE)
 
             [:font_size, Regexp.last_match.begin(2) + declarations.index(FIXED_FONT_SIZE)]
           end

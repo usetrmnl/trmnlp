@@ -146,6 +146,7 @@ A key can be any of these:
 | A url with `*` | Any url that fits the wildcards. |
 | A Regexp | Any url that the Regexp matches. |
 | A method before the url, like `'POST https://...'` | Only that method. |
+| A body after the url and a space, like `'POST https://... {"mode":"news"}'` | Only a request with that body. The body takes `*` too. |
 
 A value can be any of these:
 
@@ -274,6 +275,10 @@ The transform must run without error and within TRMNL's limits.
 
 Every request the polling or the transform makes must have a mock. A request with no mock gets status 599, so the screens would show the error state as if the API had failed.
 
+Every screen must show its text whole. A line whose glyphs reach past a box that hides its overflow, past the screen, or under the title bar fails, unless the box cuts it on purpose with an ellipsis or `data-clamp`.
+
+Every screen must draw something in its layout. A layout with no ink is a blank screen: the page was captured before it drew, or its images never loaded. This takes each screen's PNG.
+
 Every screen is checked for leaked values:
 
 - `undefined`
@@ -282,6 +287,7 @@ Every screen is checked for leaked values:
 - `[object Object]`
 - `Liquid error`
 - `Missing template`, drawn for a view with no markup file and no shared markup
+- `Large payload received`, drawn when the merge variables pass TRMNL's 100 kB limit
 - Raw `{{`
 - Raw `{%`
 
@@ -295,6 +301,7 @@ The full view is also drawn with each option of every select field, and with eac
 
 - A field with more than 20 options is drawn with its first and last.
 - The options are drawn on the first screen.
+- Each option's transform must run without error, and a mock must answer each request it makes.
 
 The group can set its own values:
 

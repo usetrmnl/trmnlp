@@ -48,6 +48,7 @@ RSpec.describe TRMNLP::Lint::Checks::NoStyleRestylingFramework do
       'a font size that scales with the screen' => '<style>.sc .number { font-size: 3.6cqh }</style>',
       'a font size on SVG text' => '<style>.dial svg text { font-size: 12px }</style>',
       'a font size on a chart' => '<style>.highcharts-axis-labels { font-size: 14px }</style>',
+      'a font size for the TRMNL Frame only' => '<style>.screen--frame .grid .label { font-size: 27px }</style>',
       'a font size in an inline style' => '<span style="font-size:16px">x</span>',
       'art-only CSS' => '<style>.bin { clip-path: polygon(0 0, 100% 0, 50% 100%); }</style>'
     }.each do |what, markup|

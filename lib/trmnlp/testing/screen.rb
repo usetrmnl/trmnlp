@@ -125,6 +125,9 @@ module TRMNLP
       # Pairs of text near enough to touch, and text drawn under the title bar. TextInk decides which pairs touch.
       OVERLAPPING_TEXT_SCRIPT = File.read(File.join(__dir__, 'overlapping_text.js')).freeze
 
+      # Text whose glyphs reach past a box that hides its overflow, past the screen, or below the title bar's top.
+      CUT_TEXT_SCRIPT = File.read(File.join(__dir__, 'cut_text.js')).freeze
+
       # Each drawn image, SVG and canvas in the view but the Framework's adaptive icon, its box cut to the screen.
       DRAWN_IMAGES_SCRIPT = <<~JS
         const screen = document.documentElement.getBoundingClientRect();
@@ -191,6 +194,8 @@ module TRMNLP
         end
       end
 
+      def cut_text = @browser.on(self) { it.execute_script(CUT_TEXT_SCRIPT) }
+
       def clamped_with_room = @browser.on(self) { it.execute_script(CLAMPED_WITH_ROOM_SCRIPT) }
 
       def overlapping_text
@@ -199,6 +204,8 @@ module TRMNLP
           TextInk.new(driver).overlapping(found['candidates']) + found['under_title_bar']
         end
       end
+
+      def requests = result.requests
 
       # Script errors, unhandled rejections, console.error lines and files that failed to load.
       def problems = evaluate('window.__trmnlpProblems || []')

@@ -55,8 +55,8 @@ RSpec.shared_examples 'a publishable recipe' do |screens: TRMNLP::Testing::PUBLI
   end
 
   def draw_cleanly
-    have_no_problems.and(have_no_leaked_text)
-                    .and(have_no_text_clamped_with_room_to_spare).and(have_no_overlapping_text)
+    have_no_problems.and(have_no_leaked_text).and(have_ink)
+                    .and(have_no_text_clamped_with_room_to_spare).and(have_no_overlapping_text).and(have_no_cut_text)
   end
 
   TRMNLP::Testing::PUBLISHABLE_RECIPE_VIEWS.product(screens).each do |view, screen|
@@ -84,7 +84,8 @@ RSpec.shared_examples 'a publishable recipe' do |screens: TRMNLP::Testing::PUBLI
     option_screens.product(values).each do |screen, value|
       it "draws the full view on #{TRMNLP::Testing.screen_name(screen)} with #{keyname} set to #{value}" do
         custom_fields = recipe_inputs[:custom_fields].merge(keyname => value)
-        expect(trmnl.render(**screen, **recipe_inputs, custom_fields:)).to draw_cleanly
+        expect(trmnl.render(**screen, **recipe_inputs, custom_fields:))
+          .to draw_cleanly.and(have_no_transform_error).and(have_a_mock_for_every_request)
       end
     end
   end

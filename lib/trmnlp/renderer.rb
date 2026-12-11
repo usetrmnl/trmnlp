@@ -112,7 +112,7 @@ module TRMNLP
     end
 
     def full_markup(template_path)
-      [paths.shared_template, template_path].select(&:exist?).map(&:read).join
+      [paths.shared_template, template_path].select(&:exist?).map { it.read(encoding: 'UTF-8') }.join
     end
 
     def liquid_environment

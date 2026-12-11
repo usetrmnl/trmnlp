@@ -323,6 +323,46 @@ RSpec.describe 'trmnlp test' do
       end
     end
 
+    context 'when text runs under the title bar' do
+      let(:quadrant) do
+        rows = (1..12).map { |row| %(<span class="title">Row #{row}</span>) }.join
+        title_bar = '<div class="title_bar"><span class="title">Rows</span></div>'
+        %(<div class="layout layout--col layout--top">#{rows}</div>#{title_bar})
+      end
+
+      it 'names the text the title bar cuts' do
+        expect(run_tests.first).to include('draws the quadrant view on og_test without page errors')
+          .and include('"Row 12" past the title bar')
+      end
+    end
+
+    context 'when the title bar is hidden' do
+      let(:quadrant) do
+        %(#{greeting_markup}<div class="title_bar" style="display: none"><span class="title">Rows</span></div>)
+      end
+
+      it 'passes the text' do
+        expect(run_tests.first).to include('14 examples, 0 failures')
+      end
+    end
+
+    context 'when the title bar sits above the layout' do
+      let(:quadrant) { %(<div class="title_bar"><span class="title">Rows</span></div>#{greeting_markup}) }
+
+      it 'passes the text below it' do
+        expect(run_tests.first).to include('14 examples, 0 failures')
+      end
+    end
+
+    context 'when a view draws nothing' do
+      let(:quadrant) { '<div class="layout"><span class="title">{{ missing }}</span></div>' }
+
+      it 'names the blank view' do
+        expect(run_tests.first).to include('draws the quadrant view on og_test without page errors')
+          .and include('draws nothing in its layout')
+      end
+    end
+
     context 'when a view shows a leaked value' do
       let(:quadrant) { greeting_markup.sub('{{ greeting }}', '{{ greeting }} undefined') }
 
@@ -350,6 +390,52 @@ RSpec.describe 'trmnlp test' do
       it 'draws the full view with each option, and names the one that breaks' do
         expect(run_tests.first)
           .to include('draws the full view on og_test with mood set to loud').and include('16 examples, 1 failure')
+      end
+    end
+
+    context 'with a select option the transform cannot draw' do
+      before do
+        write_settings(<<~YAML)
+          name: Greeting
+          strategy: polling
+          polling_url: https://{{ mood }}.test/person
+          custom_fields:
+            - keyname: mood
+              field_type: select
+              options: [Calm, Loud, Huge, Away]
+              default: calm
+        YAML
+        File.write(File.join(plugin_dir, 'src', 'transform.rb'), <<~RUBY)
+          def run(input)
+            mood = input.dig('trmnl', 'plugin_settings', 'custom_fields_values', 'mood')
+            raise 'no greeting for loud' if mood == 'loud'
+
+            { 'greeting' => mood == 'huge' ? 'Ada' * 40_000 : 'Ada' }
+          end
+        RUBY
+      end
+
+      let(:spec_body) do
+        <<~RUBY
+          RSpec.describe 'Greeting' do
+            let(:mocks) { %w[calm loud huge].to_h { ["https://\#{it}.test/*", { json: { name: 'Ada' } }] } }
+
+            it_behaves_like 'a publishable recipe', screens: [{ device: { model: 'og_test', width: 800, height: 480 } }]
+          end
+        RUBY
+      end
+
+      it 'fails the option whose request no mock answers' do
+        expect(run_tests.first).to include('expected a mock for every request, but none answers: GET https://away.test')
+      end
+
+      it 'fails the option whose transform raises' do
+        expect(run_tests.first).to include('expected the transform to run without error, but: ')
+          .and include('no greeting for loud')
+      end
+
+      it 'fails the option whose data is past the payload limit' do
+        expect(run_tests.first).to include('with mood set to huge').and include('Large payload received')
       end
     end
 
@@ -466,7 +552,7 @@ RSpec.describe 'trmnlp test' do
       before do
         File.write(File.join(plugin_dir, 'src', 'transform.rb'), "def run(input) = { 'city' => input['city'] }")
         missing = "{% if city != 'Lisbon' or trmnl.system.timestamp_utc != 1893571200 %} undefined{% endif %}"
-        markup = greeting_markup.sub('</span>', "#{missing}</span>")
+        markup = greeting_markup.sub('{{ greeting }}', '{{ city }}').sub('</span>', "#{missing}</span>")
         %w[full half_horizontal half_vertical quadrant].each do |view|
           File.write(File.join(plugin_dir, 'src', "#{view}.liquid"), markup)
         end
@@ -477,10 +563,13 @@ RSpec.describe 'trmnlp test' do
       end
     end
 
-    context 'when a view overflows' do
-      let(:quadrant) { greeting_markup.sub('{{ greeting }}', 'Ada ' * 200).sub('">', '" style="white-space: nowrap">') }
+    context 'when a view cuts its text short on purpose' do
+      let(:quadrant) do
+        style = 'display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis'
+        greeting_markup.sub('{{ greeting }}', 'Ada ' * 200).sub('">', %(" style="#{style}">))
+      end
 
-      it 'leaves overflow to the recipe' do
+      it 'leaves the ellipsis to the recipe' do
         expect(run_tests.first).to include('14 examples, 0 failures')
       end
     end

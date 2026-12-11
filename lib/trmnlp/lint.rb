@@ -21,6 +21,7 @@ require_relative 'lint/checks/highcharts_animations_disabled'
 require_relative 'lint/checks/highcharts_elements_unique'
 require_relative 'lint/checks/image_links_reachable'
 require_relative 'lint/checks/custom_fields_used'
+require_relative 'lint/checks/custom_fields_values_spelled'
 require_relative 'lint/checks/form_fields_valid'
 require_relative 'lint/checks/yes_no_selects_are_boolean'
 require_relative 'lint/checks/select_options_split_label_and_value'
@@ -62,6 +63,7 @@ module TRMNLP
       Checks::HighchartsElementsUnique,
       Checks::ImageLinksReachable,
       Checks::CustomFieldsUsed,
+      Checks::CustomFieldsValuesSpelled,
       Checks::FormFieldsValid,
       Checks::YesNoSelectsAreBoolean,
       Checks::SelectOptionsSplitLabelAndValue,

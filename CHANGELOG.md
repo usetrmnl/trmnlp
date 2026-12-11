@@ -4,6 +4,31 @@
 ## Unreleased
 
 - `trmnlp test --report` lays out examples and their screens side by side across the window, instead of one per row in a 1400px column. Each example lists its asset swaps once, collapsed, instead of once per screen.
+- `trmnlp serve` scales a screen wider than the window down to fit it, such as the TRMNL Frame at 2560 by 1440. Before, only its top-left corner showed. The page inside keeps the device's size, so it lays out as on the device.
+- `trmnlp serve` keeps the data below the preview highlighted and scrolling in its box after a poll or an edit. Before, the first refresh dropped the highlighting, and one long line in the data, such as a long string, widened the whole page.
+- `trmnlp serve`'s HTML preview draws a recipe that sets its own `--pixel-ratio` at the scale that fills the preview frame, as the device does. A recipe that lays the TRMNL Frame out at 1280 by 720 and draws it at twice the size filled only the frame's top-left quarter, because the preview held every screen at a pixel ratio of 1. A device TRMNL scales, such as the TRMNL X, still shows at its CSS size.
+- `trmnlp build` and `serve` draw markup with accented letters or dashes when the locale is not UTF-8, such as `LC_ALL=C`. Before, every page held `Liquid error: Invalid template encoding`.
+
+## 0.35.1
+
+- A mock key in `trmnlp test` matches a url that holds a space, such as `'https://api.example.com/search?q=new york'`. Before, the text after the space was taken as a request body, so the url never matched its own mock and every screen drew the error state.
+- `have_no_cut_text` and `it_behaves_like 'a publishable recipe'` pass a screen whose title bar is hidden or sits above the layout. Before, every text on such a screen counted as past the title bar.
+
+## 0.35.0
+
+- A mock key in `trmnlp test` can end with the request body after a space, such as `'POST https://api.example.com/search {"mode":"news"}'`, with `*` wildcards. A `tests/mocks.json` can now answer POST requests to one url that differ only in their body, such as one per option of a select. Before, they all got the first answer.
+- `trmnlp lint`: `author_contact_method` no longer takes a link in the `author_bio` description to the site the plugin reads its data from as a way to reach the author. An email address, a GitHub link or a web link in their own keys still count.
+- `trmnlp lint`: `custom_fields_values_spelled` reports markup or a transform that reads `custom_field_values`. TRMNL has only `trmnl.plugin_settings.custom_fields_values`, so the misspelled name is always empty and a setting that reads it does nothing.
+- `trmnlp lint`: `no_style_restyling_framework` leaves font sizes in `.screen--frame` rules alone. They draw on the TRMNL Frame only, one fixed screen.
+- `trmnlp lint`: `custom_fields_used` counts a field whose name the markup or transform builds, such as `line_{{ n }}` in Liquid or `` `email_${n}` `` in JavaScript, as used.
+- `trmnlp lint`: `framework_elements_used` no longer counts the title in the title bar, which keeps the framework's size whatever the rest of the markup does. A class a Liquid variable or a script puts on an element counts when it names a size, such as `value--large`.
+- `trmnlp lint`: `framework_elements_used` passes markup that draws no text, such as art made of images. Before, it asked an image-only recipe to use title, value, label or description.
+- `trmnlp test` and `trmnlp build --width --height` keep the model's own width and height in `trmnl.device` on a portrait screen, as TRMNL does. Before, a portrait TRMNL X read `width: 1404, height: 1872`; TRMNL keeps `1872` and `1404` and sets `orientation` to `portrait`.
+- `trmnlp test` sets `trmnl.device.orientation` to `portrait` on a portrait screen, as TRMNL does. Before, it was always `landscape`, so a view that checks `trmnl.device.orientation` drew its landscape layout on TRMNL X portrait.
+- `trmnl.transform(device:)` in `trmnlp test` gives the transform the device it asks for. Before, every transform saw a TRMNL OG at 800x480 in `trmnl.device`, whatever device the example named.
+- `it_behaves_like 'a publishable recipe'`: each option screen also fails when its transform raises or when a request it makes has no mock, and every screen fails when it draws "Large payload received". Before, an option screen that drew its error state or no data passed.
+- `it_behaves_like 'a publishable recipe'` fails a screen whose text a box cuts, the screen's edge hides or the title bar covers, with the new `have_no_cut_text` matcher. Text cut on purpose with an ellipsis or `data-clamp` passes. Before, a list row cut in half by the title bar, or a number cut at the right edge of its box, passed.
+- `it_behaves_like 'a publishable recipe'` fails a screen whose layout draws nothing, with the new `have_ink` matcher. Before, a blank screen passed every check. Each screen now takes its PNG, which adds the capture time to each example.
 
 ## 0.34.1
 

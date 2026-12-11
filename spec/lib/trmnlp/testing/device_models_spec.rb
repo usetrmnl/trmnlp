@@ -25,6 +25,14 @@ RSpec.describe TRMNLP::Testing::DeviceModels do
         .to have_attributes(width: 480, height: 800, screen_classes: end_with('screen--portrait'))
     end
 
+    it "sends the model's own width and height in portrait, as TRMNL's trmnl.device does" do
+      expect(described_class.find('og_plus', orientation: :portrait).render_params).to include(width: 800, height: 480)
+    end
+
+    it 'sends the orientation, as TRMNL sets trmnl.device.orientation' do
+      expect(described_class.find('og_plus', orientation: :portrait).render_params).to include(orientation: 'portrait')
+    end
+
     it "draws in another of the model's palettes at that palette's depth" do
       expect(described_class.find('og_plus', palette: 'bw'))
         .to have_attributes(bit_depth: 1, screen_classes: start_with('screen screen--1bit'))
@@ -36,7 +44,7 @@ RSpec.describe TRMNLP::Testing::DeviceModels do
 
     it 'takes a Hash for a custom screen' do
       expect(described_class.find({ width: 400, height: 300, bit_depth: 4 }).render_params)
-        .to eq(width: 400, height: 300, model: 'custom', bit_depth: 4)
+        .to eq(width: 400, height: 300, model: 'custom', bit_depth: 4, orientation: 'landscape')
     end
 
     it 'names the known models for an unknown one' do
