@@ -5,6 +5,7 @@
 
 - `trmnlp serve` scales a screen wider than the window down to fit it, such as the TRMNL Frame at 2560 by 1440. Before, only its top-left corner showed. The page inside keeps the device's size, so it lays out as on the device.
 - `trmnlp serve` keeps the data below the preview highlighted and scrolling in its box after a poll or an edit. Before, the first refresh dropped the highlighting, and one long line in the data, such as a long string, widened the whole page.
+- `trmnlp serve`'s HTML preview draws a recipe that sets its own `--pixel-ratio` at the scale that fills the preview frame, as the device does. A recipe that lays the TRMNL Frame out at 1280 by 720 and draws it at twice the size filled only the frame's top-left quarter, because the preview held every screen at a pixel ratio of 1. A device TRMNL scales, such as the TRMNL X, still shows at its CSS size.
 
 ## 0.35.1
 
