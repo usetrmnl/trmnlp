@@ -348,6 +348,18 @@ RSpec.describe 'trmnlp test' do
       end
     end
 
+    context 'when the cut text has an emoji where its name is shortened' do
+      let(:quadrant) do
+        rows = Array.new(12) { %(<span class="title">#{'a' * 39}\u{1F600}</span>) }.join
+        title_bar = '<div class="title_bar"><span class="title">Rows</span></div>'
+        %(<div class="layout layout--col layout--top">#{rows}</div>#{title_bar})
+      end
+
+      it 'names the text the title bar cuts' do
+        expect(run_tests.first).to include('past the title bar')
+      end
+    end
+
     context 'when the title bar is hidden' do
       let(:quadrant) do
         %(#{greeting_markup}<div class="title_bar" style="display: none"><span class="title">Rows</span></div>)
@@ -618,6 +630,17 @@ RSpec.describe 'trmnlp test' do
 
       it 'names both texts' do
         expect(run_tests.first).to include('draws "Hello Ada" and "Over it" over each other')
+      end
+    end
+
+    context 'when text drawn over other text has an emoji where its name is shortened' do
+      let(:quadrant) do
+        '<div class="layout"><div style="position: relative"><span class="title">{{ greeting }}</span>' \
+          "<span class=\"title\" style=\"position: absolute; left: 0; top: 0\">#{'a' * 39}\u{1F600}</span></div></div>"
+      end
+
+      it 'names both texts' do
+        expect(run_tests.first).to include('over each other')
       end
     end
   end
