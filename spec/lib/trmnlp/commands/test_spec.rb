@@ -336,6 +336,17 @@ RSpec.describe 'trmnlp test' do
       end
     end
 
+    context "when a box that hides its overflow ends inside the last letter's spacing" do
+      let(:quadrant) do
+        '<div class="layout"><div style="display: inline-block; overflow: hidden">' \
+          '<span class="title" style="display: inline-block; letter-spacing: 24px; margin-right: -12px">Ada</span></div></div>'
+      end
+
+      it 'passes the text, whose letters all show' do
+        expect(run_tests.first).to include('14 examples, 0 failures')
+      end
+    end
+
     context 'when the title bar is hidden' do
       let(:quadrant) do
         %(#{greeting_markup}<div class="title_bar" style="display: none"><span class="title">Rows</span></div>)
