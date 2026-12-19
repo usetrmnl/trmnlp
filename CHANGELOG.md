@@ -1,6 +1,10 @@
 
 # Changelog
 
+## Unreleased
+
+- `trmnlp test` names cut or overlapping text that holds an emoji. Before, an emoji at the 40th character, where the name is shortened, was split in half, and the screen failed with `unexpected end of hex escape` in place of the finding.
+
 ## 0.35.2
 
 - `trmnlp test --report` lays out examples and their screens side by side across the window, instead of one per row in a 1400px column. Each example lists its asset swaps once, collapsed, instead of once per screen.
