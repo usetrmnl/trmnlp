@@ -1,6 +1,10 @@
 
 # Changelog
 
+## Unreleased
+
+- `trmnlp test` no longer calls text cut when all its letters show inside the box. The cut check measured the width of each line by its layout box, which runs past the last letter by its letter-spacing and side bearing, so a word that fit with a few pixels to spare could fail. It now measures each letter's own ink.
+
 ## 0.35.2
 
 - `trmnlp test --report` lays out examples and their screens side by side across the window, instead of one per row in a 1400px column. Each example lists its asset swaps once, collapsed, instead of once per screen.
