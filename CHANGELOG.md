@@ -1,7 +1,7 @@
 
 # Changelog
 
-## Unreleased
+## 0.35.3
 
 - `trmnlp test` no longer calls text cut when all its letters show inside the box. The cut check measured the width of each line by its layout box, which runs past the last letter by its letter-spacing and side bearing, so a word that fit with a few pixels to spare could fail. It now measures each letter's own ink.
 - `trmnlp test` names cut or overlapping text that holds an emoji. Before, an emoji at the 40th character, where the name is shortened, was split in half, and the screen failed with `unexpected end of hex escape` in place of the finding.
