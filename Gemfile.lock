@@ -68,11 +68,11 @@ GEM
     crack (1.0.1)
       bigdecimal
       rexml
-    crass (1.0.9)
+    crass (1.0.10)
     csv (3.3.7)
     diff-lcs (1.6.2)
     drb (2.2.3)
-    faraday (2.15.1)
+    faraday (2.16.0)
       faraday-net_http (>= 2.0, < 3.6)
       json
       logger
@@ -88,7 +88,7 @@ GEM
       logger
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
-    json (3.2.0)
+    json (3.3.2)
     jwt (3.3.0)
       base64
     language_server-protocol (3.17.0.6)
@@ -98,7 +98,7 @@ GEM
       strscan (>= 3.1.1)
     logger (1.7.0)
     matrix (0.4.3)
-    mini_magick (5.4.0)
+    mini_magick (5.4.1)
       logger
     mini_mime (1.1.5)
     mini_portile2 (2.8.9)
@@ -110,7 +110,7 @@ GEM
       bigdecimal (>= 3.1, < 5)
     multipart-post (2.4.1)
     mustermann (3.1.1)
-    net-http (0.10.0)
+    net-http (0.11.1)
       net-protocol (>= 0.3.0)
       uri (>= 0.11.1)
     net-protocol (0.4.0)
@@ -143,7 +143,7 @@ GEM
     prism (2.2.0-arm64-darwin)
     prism (2.2.0-x86_64-linux-gnu)
     public_suffix (7.1.0)
-    puma (8.1.4)
+    puma (8.2.0)
       nio4r (~> 2.0)
     racc (1.8.1)
     rack (3.2.9)
@@ -197,9 +197,9 @@ GEM
       prism (>= 1.7)
       racc
     ruby-progressbar (1.13.0)
-    rubyzip (3.7.1)
+    rubyzip (3.9.0)
     securerandom (0.4.1)
-    selenium-webdriver (4.54.0)
+    selenium-webdriver (4.55.0)
       base64 (~> 0.2)
       logger (~> 1.4)
       rubyzip (>= 1.2.2, < 4.0)
@@ -231,7 +231,7 @@ GEM
     unicode-display_width (3.3.0)
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
-    uri (1.1.2)
+    uri (1.1.4)
     version_gem (1.1.17)
     webmock (3.42.0)
       addressable (>= 2.8.0)
