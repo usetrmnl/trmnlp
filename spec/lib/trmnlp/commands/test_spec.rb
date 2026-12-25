@@ -867,6 +867,44 @@ RSpec.describe 'trmnlp test' do
     end
   end
 
+  context 'with text on a device the Framework scales' do
+    let(:spec_body) do
+      <<~'RUBY'
+        RSpec.describe 'Scaled text' do
+          def cut_text(width, text = 'Sat', size = 16)
+            word = %(<span style="font-size: #{size}px">#{text}</span>)
+            markup = %(<div style="overflow: hidden; white-space: nowrap; width: #{width}">#{word}</div>)
+            trmnl.render(device: 'v2', data: { markup: }, transform: false).cut_text
+          end
+
+          it 'passes a word in a box that just fits it' do
+            expect(cut_text('max-content')).to be_empty
+          end
+
+          it "passes a word whose font's height is rounded up in layout" do
+            expect(cut_text('max-content', 'Oat milk', 12)).to be_empty
+          end
+
+          it 'reports a word whose last letter is cut' do
+            expect(cut_text('20px')).to eq(['"Sat" past the edge of the box that holds it'])
+          end
+
+          it 'reports a cut letter too large to measure at 20 times its size' do
+            expect(cut_text('120px', 'M', 160)).to eq(['"M" past the edge of the box that holds it'])
+          end
+        end
+      RUBY
+    end
+
+    before do
+      File.write(File.join(plugin_dir, 'src', 'full.liquid'), '<div>{{ markup }}</div>')
+    end
+
+    it 'judges each letter by its own ink, not by one rounded to whole pixels and then scaled up' do
+      expect(run_tests.first).to include('4 examples, 0 failures')
+    end
+  end
+
   context 'with text set close to other text' do
     let(:spec_body) do
       <<~'RUBY'

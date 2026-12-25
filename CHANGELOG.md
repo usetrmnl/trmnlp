@@ -1,6 +1,10 @@
 
 # Changelog
 
+## Unreleased
+
+- `trmnlp test` no longer calls text cut on a device the Framework scales, such as the TRMNL X, when all its letters show. The cut check measured each letter's ink in whole pixels and then scaled the rounding error up with the screen.
+
 ## 0.35.3
 
 - `trmnlp test` no longer calls text cut when all its letters show inside the box. The cut check measured the width of each line by its layout box, which runs past the last letter by its letter-spacing and side bearing, so a word that fit with a few pixels to spare could fail. It now measures each letter's own ink.
