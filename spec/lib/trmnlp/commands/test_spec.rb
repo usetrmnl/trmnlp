@@ -886,7 +886,7 @@ RSpec.describe 'trmnlp test' do
           end
 
           it 'reports a word whose last letter is cut' do
-            expect(cut_text('20px')).to eq(['"Sat" past the edge of the box that holds it'])
+            expect(cut_text('15px')).to eq(['"Sat" past the edge of the box that holds it'])
           end
 
           it 'reports a cut letter too large to measure at 20 times its size' do
