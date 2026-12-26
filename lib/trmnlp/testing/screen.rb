@@ -14,8 +14,11 @@ module TRMNLP
     class Screen < SimpleDelegator
       Box = Data.define(:left, :top, :right, :bottom, :width, :height)
 
+      # inkOf(box, glyph, style): the edges of a glyph's ink, for the scripts that look for text a box cuts.
+      GLYPH_INK_SCRIPT = File.read(File.join(__dir__, 'glyph_ink.js')).freeze
+
       # Every element drawn past the screen's edge, and every box that cuts a child box or a glyph's ink.
-      OVERFLOW_SCRIPT = <<~JS
+      OVERFLOW_SCRIPT = GLYPH_INK_SCRIPT + <<~JS
         const except = arguments[0];
         const screen = document.documentElement.getBoundingClientRect();
         const describe = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') +
@@ -47,16 +50,6 @@ module TRMNLP
         };
         const inlineBox = (el) => getComputedStyle(el).display === 'inline' &&
           !(el instanceof HTMLImageElement || el instanceof SVGSVGElement || el instanceof HTMLCanvasElement);
-        const textMeasuringContext = document.createElement('canvas').getContext('2d');
-        const glyphInk = (glyph, rect) => {
-          const metrics = textMeasuringContext.measureText(glyph);
-          const scale = rect.height / (metrics.fontBoundingBoxAscent + metrics.fontBoundingBoxDescent);
-          const baseline = rect.top + metrics.fontBoundingBoxAscent * scale;
-          return { left: rect.left - metrics.actualBoundingBoxLeft * scale,
-                   right: rect.left + metrics.actualBoundingBoxRight * scale,
-                   top: baseline - metrics.actualBoundingBoxAscent * scale,
-                   bottom: baseline + metrics.actualBoundingBoxDescent * scale };
-        };
         const glyphRects = (el) => {
           const found = [];
           const range = document.createRange();
@@ -64,14 +57,13 @@ module TRMNLP
           for (let node = walker.nextNode(); node; node = walker.nextNode()) {
             if (!node.data.trim() || !clippedOnlyBy(node, el) || node.parentElement instanceof SVGElement) continue;
             const style = getComputedStyle(node.parentElement);
-            textMeasuringContext.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
             for (let start = 0; start < node.data.length;) {
               const end = start + String.fromCodePoint(node.data.codePointAt(start)).length;
               const glyph = node.data.slice(start, end);
               if (glyph.trim()) {
                 range.setStart(node, start);
                 range.setEnd(node, end);
-                [...range.getClientRects()].filter(drawn).forEach((rect) => found.push(glyphInk(glyph, rect)));
+                [...range.getClientRects()].filter(drawn).forEach((rect) => found.push(inkOf(rect, glyph, style)));
               }
               start = end;
             }
@@ -80,10 +72,15 @@ module TRMNLP
         };
         const cutsChildOrGlyph = (el) => {
           const box = el.getBoundingClientRect();
-          const left = box.left + el.clientLeft;
-          const top = box.top + el.clientTop;
+          // clientLeft and the like are CSS pixels, but a rect is in the pixels of the screen the Framework scales.
+          const view = el.closest('.view');
+          const pixelRatio = view.getBoundingClientRect().width / view.offsetWidth;
+          const left = box.left + el.clientLeft * pixelRatio;
+          const top = box.top + el.clientTop * pixelRatio;
+          const right = box.right - (el.offsetWidth - el.clientWidth - el.clientLeft) * pixelRatio;
+          const bottom = box.bottom - (el.offsetHeight - el.clientHeight - el.clientTop) * pixelRatio;
           const crossesBoxEdge = (rect) => rect.left < left - 1 || rect.top < top - 1 ||
-            rect.right > left + el.clientWidth + 1 || rect.bottom > top + el.clientHeight + 1;
+            rect.right > right + 1 || rect.bottom > bottom + 1;
           const children = [...el.querySelectorAll('*')].filter((child) => clippedOnlyBy(child, el) && !inlineBox(child))
             .map((child) => child.getBoundingClientRect()).filter(drawn);
           return children.some(crossesBoxEdge) || glyphRects(el).some(crossesBoxEdge);
@@ -126,7 +123,7 @@ module TRMNLP
       OVERLAPPING_TEXT_SCRIPT = File.read(File.join(__dir__, 'overlapping_text.js')).freeze
 
       # Text whose glyphs reach past a box that hides its overflow, past the screen, or below the title bar's top.
-      CUT_TEXT_SCRIPT = File.read(File.join(__dir__, 'cut_text.js')).freeze
+      CUT_TEXT_SCRIPT = (GLYPH_INK_SCRIPT + File.read(File.join(__dir__, 'cut_text.js'))).freeze
 
       # Each drawn image, SVG and canvas in the view but the Framework's adaptive icon, its box cut to the screen.
       DRAWN_IMAGES_SCRIPT = <<~JS
