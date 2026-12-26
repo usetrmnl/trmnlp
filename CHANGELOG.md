@@ -1,7 +1,7 @@
 
 # Changelog
 
-## Unreleased
+## 0.35.4
 
 - `trmnlp test` no longer calls text cut on a device the Framework scales, such as the TRMNL X, when all its letters show. The cut check measured each letter's ink in whole pixels and then scaled the rounding error up with the screen.
 - `have_no_overflow` no longer reports a box on a device the Framework scales, such as the TRMNL X, when the box cuts only empty space, such as the letter-spacing after a last letter. It compared scaled positions with unscaled box sizes, and measured each letter's ink in whole pixels.
