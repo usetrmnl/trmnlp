@@ -787,8 +787,8 @@ RSpec.describe 'trmnlp test' do
     let(:spec_body) do
       <<~'RUBY'
         RSpec.describe 'Overflow' do
-          def overflowing(markup)
-            trmnl.render(device: { width: 800, height: 480 }, data: { markup: }, transform: false).overflowing
+          def overflowing(markup, device: { width: 800, height: 480 })
+            trmnl.render(device:, data: { markup: }, transform: false).overflowing
           end
 
           def box(id, style, content) = %(<div id="#{id}" style="overflow: hidden; #{style}">#{content}</div>)
@@ -838,6 +838,31 @@ RSpec.describe 'trmnlp test' do
             expect(overflowing(visually_hidden('label', 'clip: rect(0 0 0 0)'))).to be_empty
           end
 
+          context 'with a device the Framework scales' do
+            def word_in_box(text, size, cut)
+              word = %(<span style="font-size: #{size}px; letter-spacing: 4px; margin-right: -#{cut}px">#{text}</span>)
+              overflowing(box('word', 'white-space: nowrap; width: max-content', word), device: 'v2')
+            end
+
+            it 'passes a word when only the space after its last letter is cut' do
+              expect(word_in_box('Sat', 16, 3)).to be_empty
+            end
+
+            it "passes a word whose font's height is rounded up in layout" do
+              expect(word_in_box('Oat milk', 12, 3)).to be_empty
+            end
+
+            it 'reports a word whose last letter is cut' do
+              expect(word_in_box('Sat', 16, 9)).to eq(['div#word'])
+            end
+
+            it 'reports a child box cut by the border of its box' do
+              child = '<div style="width: 96px; height: 20px"></div>'
+              expect(overflowing(box('bordered', 'box-sizing: border-box; width: 100px; border: 4px solid', child), device: 'v2'))
+                .to eq(['div#bordered'])
+            end
+          end
+
           context 'when a box hides a line on purpose' do
             let(:markup) { box('forecast', 'width: 60px; height: 20px; font-size: 16px; line-height: 20px', 'High 12° Low 4°') }
             let(:screen) { trmnl.render(device: { width: 800, height: 480 }, data: { markup: }, transform: false) }
@@ -863,7 +888,7 @@ RSpec.describe 'trmnlp test' do
     end
 
     it 'reports what is cut and passes what is cut on purpose, hidden for screen readers or only cuts empty space' do
-      expect(run_tests.first).to include('11 examples, 0 failures')
+      expect(run_tests.first).to include('15 examples, 0 failures')
     end
   end
 
