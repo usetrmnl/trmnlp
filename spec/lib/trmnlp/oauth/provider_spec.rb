@@ -158,4 +158,14 @@ RSpec.describe TRMNLP::OAuth::Provider do
       end
     end
   end
+
+  describe '#inspect' do
+    let(:settings) { { 'oauth_client_secret' => 'from-settings' } }
+    let(:env) { { 'UNRELATED_TOKEN' => 'from-env' } }
+
+    # RSpec prints the provider inside every failed expectation on a sign-in session.
+    it 'shows no environment variables or settings' do
+      expect([provider.inspect, provider.pretty_inspect].join).not_to match(/from-env|from-settings/)
+    end
+  end
 end
