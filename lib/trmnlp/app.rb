@@ -184,9 +184,9 @@ module TRMNLP
 
     get '/oauth/callback' do
       halt 400, "OAuth provider returned an error: #{params[:error]}" if params[:error]
-      halt 400, 'OAuth state mismatch. Restart at /oauth/connect.' unless @oauth_state.key?(params[:state])
-
-      verifier = @oauth_state.delete(params[:state])
+      # Some providers (SolarEdge) send no state back, so use the connection started last.
+      state = params.fetch(:state) { @oauth_state.keys.last }
+      verifier = @oauth_state.delete(state) { halt 400, 'OAuth state mismatch. Restart at /oauth/connect.' }
       @oauth_session.complete(code: params[:code], redirect_uri: oauth_callback_uri, code_verifier: verifier)
       @poller.poll_data
       redirect '/'
