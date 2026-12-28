@@ -31,6 +31,9 @@ module TRMNLP
         pkce? || present?(client_secret)
       end
 
+      # env is the whole shell environment, which a failed spec would otherwise print.
+      def inspect = "#<#{self.class}>"
+
       private
 
       attr_reader :settings, :env
