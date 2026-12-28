@@ -1,6 +1,11 @@
 
 # Changelog
 
+## 0.35.5
+
+- `trmnlp serve` connects to an OAuth provider that sends no `state` back, such as SolarEdge. Before, sign-in stopped at `OAuth state mismatch. Restart at /oauth/connect.`
+- The Docker image ships puma 8.2.1 and rubyzip 3.10.1, which fix published security advisories.
+
 ## 0.35.4
 
 - `trmnlp test` no longer calls text cut on a device the Framework scales, such as the TRMNL X, when all its letters show. The cut check measured each letter's ink in whole pixels and then scaled the rounding error up with the screen.
