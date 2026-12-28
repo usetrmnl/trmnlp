@@ -403,6 +403,37 @@ RSpec.describe TRMNLP::App do
       expect(last_response.status).to eq(400)
     end
 
+    context 'when the provider sends no state back' do
+      it 'completes the connection started last' do
+        allow(context.oauth_session).to receive(:pkce?).and_return(true)
+        allow(TRMNLP::OAuth::Pkce).to receive(:verifier).and_return('first', 'last')
+        2.times { get '/oauth/connect' }
+        get '/oauth/callback?code=abc&site_id=1'
+
+        expect(context.oauth_session).to have_received(:complete).with(hash_including(code_verifier: 'last'))
+      end
+
+      it 'rejects a second callback' do
+        get '/oauth/connect'
+        2.times { get '/oauth/callback?code=abc' }
+
+        expect(last_response.status).to eq(400)
+      end
+
+      it 'rejects a callback when no connection was started' do
+        get '/oauth/callback?code=abc'
+
+        expect(last_response.status).to eq(400)
+      end
+    end
+
+    it 'rejects a wrong state while a connection is open' do
+      get '/oauth/connect'
+      get '/oauth/callback?code=abc&state=forged'
+
+      expect(last_response.status).to eq(400)
+    end
+
     it 'surfaces a provider error' do
       get '/oauth/callback?error=access_denied'
 
