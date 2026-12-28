@@ -1,7 +1,7 @@
 PATH
   remote: .
   specs:
-    trmnl_preview (0.35.4)
+    trmnl_preview (0.35.5)
       activesupport (~> 8.0)
       capybara (~> 3.40)
       cgi (~> 0.5)
