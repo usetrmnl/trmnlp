@@ -50,7 +50,7 @@
   </head>
 
   <body class="environment trmnl">
-    <div class="<%= @screen_classes %>">
+    <div class="<%= ERB::Util.html_escape(@screen_classes) %>">
       <% if @mashup_classes %><div class="<%= @mashup_classes %>"><% end %>
       <div class="view view--<%= @view %>">
         <%= yield %>

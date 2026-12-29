@@ -56,6 +56,18 @@ RSpec.describe TRMNLP::App do
     it 'names the palettes TRMNL has' do
       expect(last_response.body).to eq('Unknown palette "nope"; known: bw')
     end
+
+    it 'answers in plain text, so a script in the address does not run' do
+      expect(last_response.media_type).to eq('text/plain')
+    end
+  end
+
+  describe 'GET /render/:view.html with a script in screen_classes' do
+    it 'escapes it' do
+      get '/render/full.html', screen_classes: '"><script>alert(1)</script>'
+
+      expect(last_response.body).to include('<div class="&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;')
+    end
   end
 
   describe 'GET /render/:view.html with asset overrides' do
@@ -439,6 +451,20 @@ RSpec.describe TRMNLP::App do
 
       expect(last_response.status).to eq(400)
     end
+
+    it 'shows a provider error in plain text, so a script in the address does not run' do
+      get '/oauth/callback', error: '<script>alert(1)</script>'
+
+      expect(last_response.media_type).to eq('text/plain')
+    end
+
+    it 'shows a failed token exchange in plain text' do
+      allow(context.oauth_session).to receive(:complete).and_raise(StandardError, '<script>alert(1)</script>')
+      get '/oauth/connect'
+      get '/oauth/callback?code=abc'
+
+      expect(last_response.media_type).to eq('text/plain')
+    end
   end
 
   describe 'GET /oauth/disconnect' do
@@ -503,6 +529,28 @@ RSpec.describe TRMNLP::App do
       expect(body['custom_fields']).to eq('character_name' => 'Bingo', 'character_age' => '6')
       expect(YAML.safe_load_file(config_file)['custom_fields']).to eq('character_name' => 'Bingo',
                                                                       'character_age' => 6)
+    end
+
+    context 'when another website sends the request' do
+      before do
+        post '/api/config', { custom_fields: { character_name: 'Bingo' } }.to_json,
+             { 'CONTENT_TYPE' => 'text/plain', 'HTTP_ORIGIN' => 'https://evil.test' }
+      end
+
+      it 'refuses it' do
+        expect(last_response.status).to eq(403)
+      end
+
+      it 'leaves .trmnlp.yml as it was' do
+        expect(YAML.safe_load_file(config_file)).to eq(initial_config)
+      end
+    end
+
+    it 'accepts a request from the preview page itself' do
+      post '/api/config', { custom_fields: {} }.to_json,
+           { 'CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => 'http://example.org' }
+
+      expect(last_response.status).to eq(200)
     end
 
     it 'preserves unrelated keys in .trmnlp.yml' do

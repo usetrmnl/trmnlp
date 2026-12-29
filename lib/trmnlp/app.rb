@@ -15,6 +15,8 @@ module TRMNLP
     # Sinatra settings
     set :views, File.join(File.dirname(__FILE__), '..', '..', 'web', 'views')
     set :public_folder, File.join(File.dirname(__FILE__), '..', '..', 'web', 'public')
+    # Sinatra only drops the session of a request another website sends; this app has none, so refuse the request.
+    set :protection, reaction: :deny
 
     helpers do
       def format_bytes(bytes)
@@ -183,7 +185,7 @@ module TRMNLP
     end
 
     get '/oauth/callback' do
-      halt 400, "OAuth provider returned an error: #{params[:error]}" if params[:error]
+      halt_with_text(400, "OAuth provider returned an error: #{params[:error]}") if params[:error]
       # Some providers (SolarEdge) send no state back, so use the connection started last.
       state = params.fetch(:state) { @oauth_state.keys.last }
       verifier = @oauth_state.delete(state) { halt 400, 'OAuth state mismatch. Restart at /oauth/connect.' }
@@ -191,7 +193,7 @@ module TRMNLP
       @poller.poll_data
       redirect '/'
     rescue StandardError => e
-      halt 502, "OAuth token exchange failed: #{e.message}"
+      halt_with_text(502, "OAuth token exchange failed: #{e.message}")
     end
 
     get '/oauth/disconnect' do
@@ -230,13 +232,16 @@ module TRMNLP
         temp_image.close
         temp_image.unlink
       rescue TestingError => e
-        halt 400, e.message
+        halt_with_text(400, e.message)
       end
     end
 
     private
 
     def halt_with_json(status_code, body) = halt(status_code, { 'content-type' => 'application/json' }, body.to_json)
+
+    # Plain text, because the body can repeat the address, and as HTML a script in it would run.
+    def halt_with_text(status_code, body) = halt(status_code, { 'content-type' => 'text/plain' }, body)
 
     # Validates the incoming custom-fields payload, raising InvalidCustomFields
     # (reported to the user as a 400) on bad input. JSON.parse only yields

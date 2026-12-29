@@ -1,6 +1,10 @@
 
 # Changelog
 
+## Unreleased
+
+- Security: a website you open while `trmnlp serve` runs can no longer run a script in the preview, change the custom fields, or read the environment variables of the `trmnlp` process. The preview printed text from its own address into the page, and saved custom fields for any website that asked.
+
 ## 0.35.5
 
 - `trmnlp serve` connects to an OAuth provider that sends no `state` back, such as SolarEdge. Before, sign-in stopped at `OAuth state mismatch. Restart at /oauth/connect.`

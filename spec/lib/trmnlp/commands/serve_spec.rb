@@ -73,6 +73,12 @@ RSpec.describe TRMNLP::Commands::Serve do
 
         expect(TRMNLP::App).to have_received(:set).with(:host_authorization, hash_including(:allow_if))
       end
+
+      it 'does not refuse a request by its origin, which the proxy can change' do
+        command.call
+
+        expect(TRMNLP::App).to have_received(:set).with(:protection, true)
+      end
     end
 
     it 'raises when the project is not a trmnlp directory' do

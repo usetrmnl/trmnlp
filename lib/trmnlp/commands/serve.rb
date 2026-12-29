@@ -31,7 +31,7 @@ module TRMNLP
         # Each live-reload SSE connection holds a Puma thread for the tab's
         # lifetime; the default 0:5 pool runs out fast with multiple tabs open.
         App.set(:server_settings, Threads: '1:16')
-        permit_all_hosts if codespaces?
+        trust_codespaces_proxy if codespaces?
 
         # Finally, start the app!
         App.run!
@@ -43,11 +43,12 @@ module TRMNLP
 
       def callback_host = options.bind == '0.0.0.0' ? 'localhost' : options.bind
 
-      # Codespaces forwards the dev port through a proxy whose Host header Sinatra rejects.
+      # Codespaces forwards the dev port through a signed-in proxy whose Host header Sinatra rejects.
       def codespaces? = ENV['CODESPACES'] == 'true'
 
-      def permit_all_hosts
+      def trust_codespaces_proxy
         App.set(:host_authorization, { allow_if: ->(_env) { true } })
+        App.set(:protection, true)
       end
     end
   end
