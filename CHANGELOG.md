@@ -1,6 +1,10 @@
 
 # Changelog
 
+## Unreleased
+
+- `trmnlp serve` keeps the plugin's page apart from the preview around it, so a script in the markup or in polled data cannot read the plugin's settings or environment values from the preview. The page gets no `localStorage` or cookies there, as on TRMNL. In GitHub Codespaces, such a script can no longer save settings either.
+
 ## 0.35.6
 
 - Security: a website you open while `trmnlp serve` runs can no longer run a script in the preview, change the custom fields, or read the environment variables of the `trmnlp` process. The preview printed text from its own address into the page, and saved custom fields for any website that asked.
