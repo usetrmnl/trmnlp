@@ -25,8 +25,8 @@ trmnlp.watchOverrides = function () {
   trmnlp.iframe.addEventListener("load", () => { bodies = new Map(); });
 
   const poll = async () => {
-    const entries = trmnlp.iframe.contentWindow?.performance?.getEntriesByType("resource") || [];
-    for (const { name } of entries.filter((entry) => new URL(entry.name).pathname.startsWith("/overrides/"))) {
+    const names = await fetch("/overrides").then((response) => response.json()).catch(() => []);
+    for (const name of names) {
       const body = await fetch(name, { cache: "no-store" }).then((response) => response.text()).catch(() => null);
       if (bodies.has(name) && bodies.get(name) !== body) {
         trmnlp.fetchPreview();

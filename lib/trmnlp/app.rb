@@ -75,6 +75,9 @@ module TRMNLP
       end
     end
 
+    # The plugin's sandboxed page sends this Origin. Codespaces has only the looser protection, which lets it through.
+    before { halt 403 if request.post? && request.env['HTTP_ORIGIN'] == 'null' }
+
     post('/webhook') { halt_with_json(*@context.webhook_receiver.call(request.body.read, params.to_h)) }
 
     post('/callback') { halt_with_json(*@context.async_callback.call(request.body.read, params['v'])) }
@@ -82,6 +85,8 @@ module TRMNLP
     get '/' do
       redirect '/full'
     end
+
+    get('/overrides') { halt_with_json(200, settings.asset_cache.served_overrides) }
 
     get('/overrides/*') { settings.asset_cache.override_response(request.path_info, request.user_agent) || halt(502) }
 
@@ -217,6 +222,8 @@ module TRMNLP
       end
 
       get "/render/#{view}.html" do
+        # Its own origin, as on TRMNL: a script in the markup or the polled data cannot read /data or /api/config.
+        headers 'content-security-policy' => 'sandbox allow-scripts'
         html = Screenshot.live_preview(@renderer.render_full_page(view, params))
         settings.asset_cache.point_overrides_at(html, overrides: @context.config.project.asset_overrides)
       end

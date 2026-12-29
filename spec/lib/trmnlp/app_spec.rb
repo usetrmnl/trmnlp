@@ -62,6 +62,14 @@ RSpec.describe TRMNLP::App do
     end
   end
 
+  describe 'GET /render/:view.html with a script in the markup or its data' do
+    it 'keeps the page apart from the preview, whose data holds environment values' do
+      get '/render/full.html'
+
+      expect(last_response.headers['content-security-policy']).to eq('sandbox allow-scripts')
+    end
+  end
+
   describe 'GET /render/:view.html with a script in screen_classes' do
     it 'escapes it' do
       get '/render/full.html', screen_classes: '"><script>alert(1)</script>'
@@ -111,6 +119,13 @@ RSpec.describe TRMNLP::App do
       File.write(File.join(project_dir, 'logo.svg'), '<svg>changed</svg>')
       get path
       expect(last_response.body).to eq('<svg>changed</svg>')
+    end
+
+    it 'lists the overrides it served, so the preview can ask for changes' do
+      path = overridden_path
+      2.times { get path }
+      get '/overrides'
+      expect(JSON.parse(last_response.body)).to eq([path])
     end
 
     it 'leaves the Framework links of the live preview alone' do
@@ -543,6 +558,17 @@ RSpec.describe TRMNLP::App do
 
       it 'leaves .trmnlp.yml as it was' do
         expect(YAML.safe_load_file(config_file)).to eq(initial_config)
+      end
+    end
+
+    context 'when a script in the plugin page sends the request in Codespaces' do
+      # serve sets this protection in Codespaces, whose proxy fails the stricter one.
+      let(:app) { Class.new(described_class) { set :protection, true } }
+
+      it 'refuses it' do
+        post '/api/config', { custom_fields: {} }.to_json, { 'CONTENT_TYPE' => 'text/plain', 'HTTP_ORIGIN' => 'null' }
+
+        expect(last_response.status).to eq(403)
       end
     end
 

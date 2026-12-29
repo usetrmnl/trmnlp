@@ -29,6 +29,7 @@ module TRMNLP
         @dir = dir.to_s
         @clock = clock
         @overrides = {}
+        @served_overrides = Set.new
         @lock = Mutex.new
       end
 
@@ -84,9 +85,12 @@ module TRMNLP
 
       def override_response(path, user_agent)
         asset = override_asset(path, user_agent) or return
+        @lock.synchronize { @served_overrides << path }
         [200, { 'content-type' => asset['content_type'], 'cache-control' => asset['cache_control'],
                 'access-control-allow-origin' => asset['allow_origin'] }.compact, [asset['body']]]
       end
+
+      def served_overrides = @lock.synchronize { @served_overrides.to_a }
 
       private
 
