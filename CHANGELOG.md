@@ -1,6 +1,12 @@
 
 # Changelog
 
+## Unreleased
+
+- Added an experimental local preview at `/workspace.html` with all four layouts, fit and zoom controls, and side-by-side HTML and PNG previews.
+- In the workspace, you can preview different devices, edit custom fields, and search across separate sections for plugin data and TRMNL variables.
+- The Ruby preview server now returns `plugin_id` from `settings.yml` in `GET /api/config` so the workspace can show the ID alongside the plugin name.
+
 ## 0.35.7
 
 - `trmnlp serve` keeps the plugin's page apart from the preview around it, so a script in the markup or in polled data cannot read the plugin's settings or environment values from the preview. The page gets no `localStorage` or cookies there, as on TRMNL. In GitHub Codespaces, such a script can no longer save settings either.

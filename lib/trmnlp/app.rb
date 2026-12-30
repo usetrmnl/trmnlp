@@ -143,11 +143,11 @@ module TRMNLP
       content_type :json
 
       # author_bio is informational-only — not a data field a user can set.
-      plugin_fields = @context.config.plugin.custom_field_definitions.reject do |field|
-        field['field_type'] == 'author_bio'
-      end
+      plugin = @context.config.plugin
+      plugin_fields = plugin.custom_field_definitions.reject { |field| field['field_type'] == 'author_bio' }
 
       {
+        plugin_id: plugin.id,
         custom_fields: @context.config.project.custom_fields,
         plugin_fields: plugin_fields
       }.to_json

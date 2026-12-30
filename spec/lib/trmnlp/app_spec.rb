@@ -493,6 +493,14 @@ RSpec.describe TRMNLP::App do
   end
 
   describe 'GET /api/config' do
+    it 'returns the plugin ID from settings.yml' do
+      allow(context.config.plugin).to receive(:id).and_return(63_345)
+
+      get '/api/config'
+
+      expect(JSON.parse(last_response.body)['plugin_id']).to eq(63_345)
+    end
+
     it 'returns the custom field values from .trmnlp.yml' do
       get '/api/config'
 
