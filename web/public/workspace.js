@@ -215,7 +215,12 @@ function render() {
     $('#elapsed').textContent = Math.round(performance.now() - started) + ' ms';
   }
   pluginStatus()
-    .catch(() => 'Could not load plugin data')
+    .catch((error) => {
+      if (!(error instanceof TypeError)) return 'Could not load plugin data';
+      // No server answered, and a frame that cannot connect never loads, so do not wait for the tiles.
+      pending = 1;
+      return 'Cannot reach trmnlp serve';
+    })
     .then((message) => {
       problem = message;
       done();

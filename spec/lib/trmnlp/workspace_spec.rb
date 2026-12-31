@@ -81,6 +81,9 @@ RSpec.describe 'Preview workspace' do
     @page.find('#status', text: 'Ready')
   end
 
+  # The picker remembers its device there.
+  after { @page.execute_script('localStorage.clear()') }
+
   def apply
     @page.click_button('Apply & reload')
     @page.find('#editor', visible: :hidden)
@@ -244,6 +247,16 @@ RSpec.describe 'Preview workspace' do
       @page.find('[role=option]', text: palette).click
       expect(@page.evaluate_script("getComputedStyle(document.querySelector('#canvas iframe')).filter")).to eq(filter)
     end
+  end
+
+  it 'says that trmnlp serve has stopped' do
+    @page.execute_script(<<~JS)
+      const script = document.createElement('script');
+      script.textContent = 'window.fetch = () => Promise.reject(new TypeError("NetworkError"))';
+      document.head.append(script);
+    JS
+    @page.click_button('Render again')
+    expect(@page).to have_css('#status:not(.ok)', text: 'Cannot reach trmnlp serve')
   end
 
   it 'resets orientation and theme together' do
