@@ -9,6 +9,14 @@ on:
 jobs:
   specs:
     runs-on: ubuntu-latest
+    # Lane 0 runs every spec but the test command's, and holds the coverage floor. The other lanes share the test
+    # command's, a context at a time; the share follows from the number of lanes, so none is left out.
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [0, 1, 2, 3, 4, 5, 6]
+    env:
+      TEST_COMMAND_SPEC: spec/lib/trmnlp/commands/test_spec.rb
     steps:
       - uses: actions/checkout@v7
 
@@ -34,11 +42,26 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/trmnl/assets
-          key: framework-assets-${{ github.run_id }}
-          restore-keys: framework-assets-
+          key: framework-assets-${{ matrix.lane }}-${{ github.run_id }}
+          restore-keys: |
+            framework-assets-${{ matrix.lane }}-
+            framework-assets-
 
       - name: Run specs
-        run: bundle exec rspec --profile 10
+        if: matrix.lane == 0
+        run: bundle exec rspec --exclude-pattern "$TEST_COMMAND_SPEC" --profile 10
+
+      - name: Run the test command's specs
+        if: matrix.lane != 0
+        env:
+          SKIP_COVERAGE_FLOOR: 'true'
+          SHARE: ${{ strategy.job-index }}
+          SHARES: ${{ strategy.job-total }}
+        run: |
+          bundle exec rspec "$TEST_COMMAND_SPEC" --dry-run --format json --out examples.json
+          jq -r --argjson share "$SHARE" --argjson shares "$SHARES" \
+            '[.examples[].id] | group_by(sub(":\\d+\\]$"; "")) | to_entries[] | select(.key % ($shares - 1) == $share - 1) | .value[]' examples.json |
+            xargs bundle exec rspec --profile 10
 
   rubocop:
     runs-on: ubuntu-latest

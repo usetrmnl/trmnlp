@@ -67,7 +67,7 @@ RSpec.shared_examples 'a publishable recipe' do |screens: TRMNLP::Testing::PUBLI
 
   TRMNLP::Testing::PUBLISHABLE_RECIPE_VIEWS.each do |view|
     it "keeps the #{view} view's content in dark mode" do
-      light = trmnl.render(view:, **dark_mode_screen, **recipe_inputs)
+      light = trmnl.render(view:, **dark_mode_screen, **recipe_inputs).measure
       expect(trmnl.render(view:, **dark_mode_screen, **recipe_inputs, dark_mode: true))
         .to keep_the_content_of(light).and keep_each_image_of(light)
     end
