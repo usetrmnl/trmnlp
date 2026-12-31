@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>TRMNLP · Preview</title>
+    <link rel="icon" href="trmnl-glyph.svg" type="image/svg+xml" />
+    <link rel="icon" href="trmnl-glyph-black.svg" type="image/svg+xml" media="(prefers-color-scheme: light)" />
+    <link rel="stylesheet" href="workspace.css" />
+    <script defer src="/trmnl-picker.js"></script>
+    <script defer src="workspace.js"></script>
+  </head>
+  <body>
+    <header>
+      <img class="brand" src="trmnl-glyph.svg" alt="TRMNL" />
+      <div class="project">
+        <strong id="project">TRMNLP</strong>
+        <small id="plugin-id" hidden></small>
+      </div>
+      <span class="local">Local</span>
+      <div class="space"></div>
+      <button id="device" class="control" aria-haspopup="dialog">
+        <b id="model">Device</b><span id="palette"></span><span id="orientation"></span
+        ><i data-icon="down"></i>
+      </button>
+      <div class="group" id="formats">
+        <button data-mode="html">HTML</button><button data-mode="png">PNG</button
+        ><button
+          data-mode="compare"
+          id="compare"
+          title="Compare HTML and PNG for the selected layout"
+          aria-label="Compare HTML and PNG"
+        >
+          <i data-icon="vertical"></i>
+        </button>
+      </div>
+      <button class="control" id="tools">Tools <i data-icon="down"></i></button>
+      <button class="control" id="refresh" title="Render again (R)" aria-label="Render again">
+        <i data-icon="refresh"></i>
+      </button>
+    </header>
+    <div id="notices">
+      <p id="oauth" hidden>
+        <span></span><a class="control"></a>
+        <a href="https://github.com/usetrmnl/trmnlp/issues" target="_blank" rel="noopener">Report an issue</a>
+      </p>
+      <pre id="transformError" role="alert" hidden></pre>
+    </div>
+    <main>
+      <div id="controls">
+        <nav class="group" aria-label="Layout">
+          <button data-view="full"><i data-icon="full"></i>Full</button>
+          <button data-view="half_horizontal"><i data-icon="horizontal"></i>Half H</button>
+          <button data-view="half_vertical"><i data-icon="vertical"></i>Half V</button>
+          <button data-view="quadrant"><i data-icon="quadrant"></i>Quadrant</button>
+        </nav>
+        <label class="control show"><input id="all" type="checkbox" checked />Show all</label>
+        <div class="zoom">
+          <div class="group">
+            <button id="minus" aria-label="Zoom out"><i data-icon="minus"></i></button>
+            <button id="zoom" title="Fit preview (F)">100%</button>
+            <button id="plus" aria-label="Zoom in"><i data-icon="plus"></i></button>
+          </div>
+          <div class="group">
+            <button id="fit" title="Fit preview (F)">Fit</button>
+            <button id="actual" title="Actual size (0)" aria-label="Actual size">1:1</button>
+          </div>
+        </div>
+      </div>
+      <section id="viewport" aria-label="Device previews"><div id="canvas"></div></section>
+      <div id="dock">
+        <button class="control" id="variables"><i data-icon="variables"></i>Variables</button
+        ><button class="control" id="fields"><i data-icon="settings"></i>Custom fields</button>
+      </div>
+    </main>
+    <footer>
+      <span id="status" role="status">Starting</span><span id="elapsed"></span>
+      <div class="space"></div>
+      <span id="payload"></span><span id="dimensions"></span><span id="live">Connecting</span>
+    </footer>
+
+    <dialog id="display">
+      <h2>Display</h2>
+      <div id="picker">
+        <label>Device<select data-model-select></select></label>
+        <label>Palette<select data-palette-select></select></label>
+        <div class="row">
+          <button class="control" data-orientation-toggle>
+            <i data-icon="rotate"></i><span data-orientation-text>Landscape</span>
+          </button>
+          <button class="control" data-dark-mode-toggle>
+            <i data-icon="sun"></i><span data-dark-mode-text>Light Mode</span>
+          </button>
+        </div>
+      </div>
+      <label
+        >Theme<select id="theme">
+          <option value="">Default</option>
+          <option value="dark">Dark</option>
+          <option value="black-and-yellow">Black and yellow</option>
+          <option value="white-and-red">White and red</option>
+        </select></label
+      >
+      <label>Interface scale<select id="scale"></select></label>
+      <label>Text size<select id="text_scale"></select></label>
+      <label>Grayscale HTML preview<input type="checkbox" checked id="gray" /></label>
+      <button id="reset" class="control">Reset appearance</button>
+    </dialog>
+    <dialog id="options">
+      <h2>Preview tools</h2>
+      <button class="item" id="freeze"><i data-icon="pause"></i><span>Pause live reload</span></button>
+      <button class="item" id="poll"><i data-icon="refresh"></i>Poll fresh data</button>
+      <a class="item" id="pop" target="_blank" rel="noopener"><i data-icon="open"></i>Open selected render</a>
+      <h3>Keyboard shortcuts</h3>
+      <p>Choose layout <kbd>1 – 4</kbd></p>
+      <p>Show all <kbd>A</kbd></p>
+      <p>Fit / actual size <kbd>F / 0</kbd></p>
+      <p>Zoom <kbd>− / +</kbd></p>
+      <p>Render again <kbd>R</kbd></p>
+    </dialog>
+    <dialog id="editor">
+      <h2>Custom fields</h2>
+      <p>Saved in this project's .trmnlp.yml.</p>
+      <form>
+        <div id="inputs"></div>
+        <button type="button" class="control" id="addField"><i data-icon="plus"></i>Add field</button>
+        <p id="fieldError" role="alert"></p>
+        <button class="primary">Apply &amp; reload</button>
+      </form>
+    </dialog>
+    <dialog id="data">
+      <h2>Variables</h2>
+      <input type="search" id="search" placeholder="Filter by key or value" aria-label="Filter variables" />
+      <div id="json"></div>
+    </dialog>
+  </body>
+</html>

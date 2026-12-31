@@ -21,15 +21,15 @@ module TRMNLP
       @trmnl_variables = trmnl_variables
       @outbound_request = outbound_request
       @answers = {}
+      @lock = Mutex.new
     end
 
-    def call(device:) = @answers[device] ||= markups(fetch(device))
+    # The preview draws its layouts at the same time, and they share one answer.
+    def call(device:) = @lock.synchronize { @answers[device] ||= markups(fetch(device)) }
 
     def refresh = @answers.clear
 
-    # The data trmnlp serve shows: a page load is a new refresh, so the plugin is asked again.
     def preview_merge_variables(device:)
-      refresh
       call(device:)['merge_variables']
     rescue RenderError => e
       { 'error' => e.message }

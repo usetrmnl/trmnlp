@@ -26,6 +26,10 @@ trmnlp serve                  # preview at http://localhost:4567
 
 Have Ruby 4.0 or newer? `gem install trmnl_preview` starts faster — see [Installing via RubyGems](#installing-via-rubygems).
 
+### The preview
+
+View all four layouts together or choose a layout and click **Compare HTML and PNG** to see the two renders side by side. Use the device menu to try another screen or palette. **Variables** lets you search plugin data and TRMNL variables. **Custom fields** edits the values in your local `.trmnlp.yml`. An address such as `http://localhost:4567/quadrant` opens one layout.
+
 ## Project Structure
 
 This is the structure of a plugin project:

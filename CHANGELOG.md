@@ -1,6 +1,16 @@
 
 # Changelog
 
+## Unreleased
+
+- Replaces the preview with a new experience that shows all four layouts, fit and zoom controls, and side-by-side HTML and PNG previews.
+- The workspace uses the TRMNL glyph and groups Fit and 1:1 below the zoom controls. Fit scales the visible layouts to the preview area.
+- In the workspace, you can preview different devices, edit custom fields, and search across separate sections for plugin data and TRMNL variables.
+- The Ruby preview server now returns `plugin_id` from `settings.yml` in `GET /api/config` so the workspace can show the ID alongside the plugin name.
+- The workspace uses `PATCH /api/config` to save only the custom fields you change, preserving unset fields and existing YAML values.
+- `trmnlp serve` opens the workspace in place of the old preview, at the same addresses: `/`, `/full` and the other layouts. It also shows a failed transform's error, the payload size and the OAuth connection, and **Custom fields** edits every field, adds one and removes one that `settings.yml` does not declare. `PATCH /api/config` replaces `POST`.
+- The preview shows the whole PNG of a scaled device such as the TRMNL X (#376), and `trmnl.device.width` and `height` are the panel's own size in HTML and PNG, also in portrait, as on TRMNL.
+
 ## 0.35.7
 
 - `trmnlp serve` keeps the plugin's page apart from the preview around it, so a script in the markup or in polled data cannot read the plugin's settings or environment values from the preview. The page gets no `localStorage` or cookies there, as on TRMNL. In GitHub Codespaces, such a script can no longer save settings either.

@@ -19,26 +19,6 @@ module TRMNLP
     set :protection, reaction: :deny
 
     helpers do
-      def format_bytes(bytes)
-        bytes < 1024 ? "#{bytes} bytes" : format('%.1f KB', bytes / 1024.0)
-      end
-
-      # Colour-codes the payload badge so an author notices when merge
-      # variables approach the size the hosted service starts rejecting.
-      # KB = 1024, matching format_bytes.
-      def payload_size_class(bytes)
-        return 'payload-size--over' if bytes >= 100 * 1024
-        return 'payload-size--warn' if bytes >= 75 * 1024
-
-        'payload-size--ok'
-      end
-
-      # NOTE: render_html.erb's layout yields raw plugin HTML through `<%= yield %>`,
-      # so a global `escape_html` setting would corrupt the render. Escape per-value.
-      def h(text)
-        Rack::Utils.escape_html(text.to_s)
-      end
-
       # Derived from the live request so it matches at authorize and exchange
       # time; this is the single URI the developer registers with the provider.
       def oauth_callback_uri = "#{request.base_url}/oauth/callback"
@@ -63,6 +43,7 @@ module TRMNLP
 
       @watcher.start if @context.config.project.live_render?
 
+      @config_lock = Mutex.new
       @live_reload_clients = []
       @watcher.on_change do |view, user_data|
         payload = {
@@ -76,14 +57,17 @@ module TRMNLP
     end
 
     # The plugin's sandboxed page sends this Origin. Codespaces has only the looser protection, which lets it through.
-    before { halt 403 if request.post? && request.env['HTTP_ORIGIN'] == 'null' }
+    before { halt 403 if (request.post? || request.patch?) && request.env['HTTP_ORIGIN'] == 'null' }
 
     post('/webhook') { halt_with_json(*@context.webhook_receiver.call(request.body.read, params.to_h)) }
 
     post('/callback') { halt_with_json(*@context.async_callback.call(request.body.read, params['v'])) }
 
-    get '/' do
-      redirect '/full'
+    ['/', *Screen.names.map { "/#{it}" }].each do |path|
+      get path do
+        @context.third_party_markup&.refresh
+        send_file File.join(settings.public_folder, 'workspace.html')
+      end
     end
 
     get('/overrides') { halt_with_json(200, settings.asset_cache.served_overrides) }
@@ -92,8 +76,13 @@ module TRMNLP
 
     get '/data' do
       content_type :json
-      device = @user_data_assembler.device_from_params(params)
-      JSON.pretty_generate(@user_data_assembler.call(device:))
+      JSON.pretty_generate(merge_variables)
+    end
+
+    get '/api/status' do
+      # Measured on compact JSON, the way the hosted service sizes merge variables.
+      payload_size = JSON.generate(merge_variables).bytesize
+      halt_with_json(200, payload_size:, transform_error: @transform_pipeline.error)
     end
 
     # Live reload uses rack.hijack so the Puma worker thread is released the
@@ -134,6 +123,7 @@ module TRMNLP
 
     get '/poll' do
       @poller.poll_data
+      @context.third_party_markup&.refresh
       redirect back
     end
 
@@ -143,38 +133,33 @@ module TRMNLP
       content_type :json
 
       # author_bio is informational-only — not a data field a user can set.
-      plugin_fields = @context.config.plugin.custom_field_definitions.reject do |field|
-        field['field_type'] == 'author_bio'
-      end
+      plugin = @context.config.plugin
+      plugin_fields = plugin.custom_field_definitions.reject { |field| field['field_type'] == 'author_bio' }
 
       {
+        plugin_id: plugin.id,
+        plugin_name: plugin.settings['name'],
+        live_render: @context.config.project.live_render?,
+        oauth: { configured: @oauth_session.configured?, connected: @oauth_session.connected? },
         custom_fields: @context.config.project.custom_fields,
         plugin_fields: plugin_fields
       }.to_json
     end
 
     # API: update the project config's custom_fields in .trmnlp.yml
-    post '/api/config' do
-      content_type :json
+    patch '/api/config' do
+      changes = validate_custom_fields!(request.body.read)
 
-      custom_fields = validate_custom_fields!(request.body.read)
+      @config_lock.synchronize { save_custom_fields(changes) }
 
-      config_path = @context.paths.trmnlp_config
-      config = read_project_config(config_path)
-      config['custom_fields'] = custom_fields
-      config_path.write(YAML.dump(config))
-
-      # Reload config and re-poll so URLs/headers pick up the new values
-      @context.config.project.reload!
+      # Re-poll so URLs/headers pick up the new values
       @poller.poll_data
 
-      { success: true, custom_fields: @context.config.project.custom_fields }.to_json
+      halt_with_json(200, success: true, custom_fields: @context.config.project.custom_fields)
     rescue InvalidCustomFields => e
-      status 400
-      { error: e.message }.to_json
+      halt_with_json(400, error: e.message)
     rescue StandardError => e
-      status 500
-      { error: e.message }.to_json
+      halt_with_json(500, error: e.message)
     end
 
     get '/oauth/connect' do
@@ -208,19 +193,6 @@ module TRMNLP
 
     Screen.all.each do |screen|
       view = screen.name
-      get "/#{view}" do
-        @view = view
-        device = @user_data_assembler.device_from_params(params)
-        user_data = @context.third_party_markup&.preview_merge_variables(device:) || @user_data_assembler.call(device:)
-        @user_data = JSON.pretty_generate(user_data)
-        # Measured on compact JSON, the way the hosted service sizes merge variables.
-        @payload_size = JSON.generate(user_data).bytesize
-        @live_reload = @context.config.project.live_render?
-        @transform_error = @transform_pipeline.error
-
-        erb :index
-      end
-
       get "/render/#{view}.html" do
         # Its own origin, as on TRMNL: a script in the markup or the polled data cannot read /data or /api/config.
         headers 'content-security-policy' => 'sandbox allow-scripts'
@@ -249,6 +221,20 @@ module TRMNLP
 
     # Plain text, because the body can repeat the address, and as HTML a script in it would run.
     def halt_with_text(status_code, body) = halt(status_code, { 'content-type' => 'text/plain' }, body)
+
+    def merge_variables
+      device = @user_data_assembler.device_from_params(params)
+      @context.third_party_markup&.preview_merge_variables(device:) || @user_data_assembler.call(device:)
+    end
+
+    def save_custom_fields(changes)
+      config_path = @context.paths.trmnlp_config
+      config = read_project_config(config_path)
+      removed, saved = changes.partition { |_, value| value.nil? }.map(&:to_h)
+      config['custom_fields'] = config.fetch('custom_fields', {}).except(*removed.keys).merge(saved)
+      config_path.write(YAML.dump(config))
+      @context.config.project.reload!
+    end
 
     # Validates the incoming custom-fields payload, raising InvalidCustomFields
     # (reported to the user as a 400) on bad input. JSON.parse only yields
@@ -296,7 +282,9 @@ module TRMNLP
 
     # Request-scoped (width, height, depth, palette), so built here and not on the Context every command shares.
     def render_png(html, params)
-      ScreenGenerator.new(html, screenshot: @screenshot, width: params[:width]&.to_i, height: params[:height]&.to_i,
+      size = [params[:width]&.to_i, params[:height]&.to_i]
+      width, height = params[:orientation] == 'portrait' ? size.reverse : size
+      ScreenGenerator.new(html, screenshot: @screenshot, width:, height:,
                                 color_depth: params[:color_depth]&.to_i, palette_id: params[:palette]).process
     end
   end
