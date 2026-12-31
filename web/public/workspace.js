@@ -226,6 +226,7 @@ function render() {
         frame = document.createElement('div');
       const caption = document.createElement('figcaption');
       caption.textContent = names[key] + (mode === 'compare' ? ' · ' + format.toUpperCase() : '');
+      node.classList.toggle('color', palette.framework_class.includes('color'));
       node.tabIndex = 0;
       node.setAttribute('role', 'button');
       node.setAttribute('aria-label', 'Select ' + names[key] + ' ' + format);

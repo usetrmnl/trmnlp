@@ -590,7 +590,7 @@ select {
 #fieldError {
   color: #ff9279;
 }
-#canvas.grayscale iframe {
+#canvas.grayscale figure:not(.color) iframe {
   filter: grayscale(1);
 }
 #canvas figure:focus-visible {

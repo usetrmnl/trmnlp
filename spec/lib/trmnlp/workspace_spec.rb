@@ -21,13 +21,14 @@ RSpec.describe 'Preview workspace' do
       get '/api/models' do
         { 'v2' => 1, 'mini' => 2 }.map do |name, scale_factor|
           { name:, label: name.capitalize, width: 800 * scale_factor, height: 480 * scale_factor, scale_factor:,
-            palette_ids: [name] }
+            palette_ids: [name, 'color'] }
         end.to_json
       end
 
       get '/api/palettes' do
         [{ id: 'v2', name: 'Mono', grays: 2, framework_class: 'screen--1bit' },
-         { id: 'mini', name: 'Four grays', grays: 4, framework_class: 'screen--2bit' }].to_json
+         { id: 'mini', name: 'Four grays', grays: 4, framework_class: 'screen--2bit' },
+         { id: 'color', name: 'Six colors', grays: 2, framework_class: 'screen--color-6a' }].to_json
       end
 
       get '/trmnl-picker.js' do
@@ -234,6 +235,15 @@ RSpec.describe 'Preview workspace' do
     @page.find('#compare').click
     addresses = @page.all('#canvas iframe, #canvas img', count: 2).map { URI(it[:src]).query }
     expect(addresses).to all(include('width=1600&height=960', 'orientation=portrait'))
+  end
+
+  { 'Mono' => 'grayscale(1)', 'Six colors' => 'none' }.each do |palette, filter|
+    it "draws the HTML of the #{palette} palette with the filter #{filter}" do
+      @page.find('#device').click
+      @page.all('#picker .display-select').last.click
+      @page.find('[role=option]', text: palette).click
+      expect(@page.evaluate_script("getComputedStyle(document.querySelector('#canvas iframe')).filter")).to eq(filter)
+    end
   end
 
   it 'resets orientation and theme together' do
