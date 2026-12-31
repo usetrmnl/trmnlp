@@ -37,7 +37,7 @@ module TRMNLP
         ((@config['watch'] || []) + local_asset_override_targets).map { |watch_path| paths.expand(watch_path) }.uniq
       end
 
-      def custom_fields = @config.fetch('custom_fields', {}).transform_values { |v| stringify_field_value(v) }
+      def custom_fields = (@config['custom_fields'] || {}).transform_values { |v| stringify_field_value(v) }
 
       # Values with {{ env.X }} filled in, standing in for what a user types into TRMNL's form.
       def custom_fields_with_env = custom_fields.transform_values { |v| with_env(v) }

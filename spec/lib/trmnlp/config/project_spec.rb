@@ -34,6 +34,12 @@ RSpec.describe TRMNLP::Config::Project do
       end
     end
 
+    it 'is empty when nothing follows custom_fields in .trmnlp.yml' do
+      project.instance_variable_set(:@config, { 'custom_fields' => nil })
+
+      expect(project.custom_fields).to eq({})
+    end
+
     it 'transforms scalar values to strings' do
       expect(project.custom_fields).to include('character_name' => 'Bluey', 'character_age' => '7')
     end
