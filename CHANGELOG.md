@@ -1,7 +1,7 @@
 
 # Changelog
 
-## Unreleased
+## 0.36.0
 
 - Replaces the preview with a new experience that shows all four layouts, fit and zoom controls, and side-by-side HTML and PNG previews.
 - The workspace uses the TRMNL glyph and groups Fit and 1:1 below the zoom controls. Fit scales the visible layouts to the preview area.
