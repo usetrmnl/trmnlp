@@ -94,12 +94,11 @@ end
 
 # Dark mode recolors the Framework's text and lines; anything drawn in a fixed black stays black on the black screen.
 RSpec::Matchers.define :keep_the_content_of do |light|
+  # The layout only: a mashup slot's frame is too faint to count on white but stands out on black.
   match do |dark|
-    @light, @dark = [light, dark].map { TRMNLP::Testing::InkCount.new(it.png_path, area: content_box(it)).pixels }
+    @light, @dark = [light, dark].map { TRMNLP::Testing::InkCount.new(it.png_path, area: it.layout_box).pixels }
     @light.zero? || @dark >= @light * TRMNLP::Testing::DARK_MODE_MIN_INK_KEPT
   end
-  # The layout only: a mashup slot's frame is too faint to count on white but stands out on black.
-  def content_box(screen) = screen.has_css?('.layout', wait: false) ? screen.box('.layout') : nil
 
   failure_message do |dark|
     "expected #{dark.inspect} in dark mode to keep its content, but it keeps #{(100 * @dark / @light).round}% of " \
@@ -163,9 +162,8 @@ RSpec::Matchers.define :have_ink do
 
   # The layout without the view's rounded corners, which stand out on a 1-bit mashup.
   def inside_corners(screen)
-    return unless screen.has_css?('.layout', wait: false)
+    return unless (box = screen.layout_box)
 
-    box = screen.box('.layout')
     inset = screen.evaluate("parseFloat(getComputedStyle(document.querySelector('.view')).borderRadius) || 0").ceil
     TRMNLP::Testing::Screen::Box.new(left: box.left + inset, top: box.top + inset, right: box.right - inset,
                                      bottom: box.bottom - inset, width: box.width - (2 * inset),

@@ -176,12 +176,23 @@ module TRMNLP
         Box.new(**rect.slice('left', 'top', 'right', 'bottom', 'width', 'height').transform_keys(&:to_sym))
       end
 
+      # Where the view's layout is drawn; nil on a page without one.
+      def layout_box = @layout_box ||= (box('.layout') if has_css?('.layout', wait: false))
+
+      # Reads what the dark mode checks compare while the page is still open, so the next render does not load it again.
+      def measure
+        png_path
+        layout_box
+        drawn_images
+        self
+      end
+
       def evaluate(expression) = @browser.on(self) { it.execute_script("return (#{expression});") }
 
       def overflowing(except: nil) = @browser.on(self) { it.execute_script(OVERFLOW_SCRIPT, except) }
 
       def drawn_images
-        @browser.on(self) { it.execute_script(DRAWN_IMAGES_SCRIPT) }.map do |image|
+        @drawn_images ||= @browser.on(self) { it.execute_script(DRAWN_IMAGES_SCRIPT) }.map do |image|
           [image['name'], Box.new(**image.slice(*Box.members.map(&:to_s)).transform_keys(&:to_sym))]
         end
       end

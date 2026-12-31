@@ -80,6 +80,7 @@ RSpec.describe TRMNLP::Commands::Pull do
     Zip::File.open(tf.path, create: true) do |zip|
       files.each { |name, contents| zip.get_output_stream(name) { |s| s.write(contents) } }
     end
-    File.open(tf.path, 'rb')
+    # Not a File: Ruby deletes the zip once it collects the Tempfile.
+    tf.tap(&:open)
   end
 end

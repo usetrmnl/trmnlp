@@ -34,6 +34,23 @@ RSpec.describe TRMNLP::Testing::InkCount do
     expect(described_class.new(picture('white', 'black'), area:).pixels).to eq(25)
   end
 
+  # Level 10 is a newline byte, which MiniMagick drops from the end of a command's output.
+  it 'counts a dark last pixel' do
+    path = File.join(dir, 'corner.png')
+    MiniMagick.convert do |convert|
+      convert << '-size' << '9x9' << 'xc:white' << '-fill' << 'rgb(10,10,10)' << '-draw' << 'point 8,8' << path
+    end
+
+    expect(described_class.new(path).pixels).to eq(1)
+  end
+
+  it 'takes the darker of two equally common levels as the background' do
+    path = File.join(dir, 'tie.png')
+    MiniMagick.convert { it << '-size' << '9x2' << 'xc:white' << 'xc:black' << 'xc:gray(120)' << '-append' << path }
+
+    expect(described_class.new(path).pixels).to eq(18)
+  end
+
   it 'leaves out a shade close to the background' do
     expect(described_class.new(picture('white', 'gray60')).pixels).to eq(0)
   end

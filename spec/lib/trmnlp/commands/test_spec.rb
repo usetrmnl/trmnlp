@@ -261,6 +261,26 @@ RSpec.describe 'trmnlp test' do
       end
     end
 
+    context 'when it compares a view with its dark mode' do
+      let(:spec_body) do
+        <<~RUBY
+          page_loads = 0
+          TRMNLP::Screenshot.prepend(Module.new { define_method(:show) { |*args, **options| page_loads += 1; super(*args, **options) } })
+
+          RSpec.describe 'Greeting' do
+            after(:context) { puts "page loads: \#{page_loads}" }
+
+            it_behaves_like 'a publishable recipe', screens: [{ device: { model: 'og_test', width: 800, height: 480 } }]
+          end
+        RUBY
+      end
+
+      # The fifth example of the group is the first dark mode check, after one for each of the four views.
+      it 'loads each of the two pages once' do
+        expect(run_tests('tests/greeting_spec.rb[1:1:5]').first).to include('1 example, 0 failures', "page loads: 2\n")
+      end
+    end
+
     context 'when a view draws its text in a fixed black' do
       let(:quadrant) { '<div class="layout"><span class="title" style="color:#000">{{ greeting }}</span></div>' }
 
@@ -449,17 +469,21 @@ RSpec.describe 'trmnlp test' do
         RUBY
       end
 
+      # One run for the three examples, since it fails each of the three options.
+      output = nil
+      before { output ||= run_tests.first }
+
       it 'fails the option whose request no mock answers' do
-        expect(run_tests.first).to include('expected a mock for every request, but none answers: GET https://away.test')
+        expect(output).to include('expected a mock for every request, but none answers: GET https://away.test')
       end
 
       it 'fails the option whose transform raises' do
-        expect(run_tests.first).to include('expected the transform to run without error, but: ')
+        expect(output).to include('expected the transform to run without error, but: ')
           .and include('no greeting for loud')
       end
 
       it 'fails the option whose data is past the payload limit' do
-        expect(run_tests.first).to include('with mood set to huge').and include('Large payload received')
+        expect(output).to include('with mood set to huge').and include('Large payload received')
       end
     end
 

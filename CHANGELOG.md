@@ -13,7 +13,9 @@
 - **Devices** in the preview draws the layouts on every TRMNL device at the same time.
 - The preview marks a layout that cuts its text or draws a missing value such as `undefined`, with the checks of `trmnlp test`, and lists what it found.
 - The layouts the preview draws together share one run of the transform per device, as one refresh does on TRMNL.
+- `trmnlp` accepts a `custom_fields:` line with nothing after it in `.trmnlp.yml`. Before, it stopped with `undefined method 'transform_values' for nil`.
 - Saving a custom field in the preview keeps the comments and layout of the rest of `.trmnlp.yml`. Before, it rewrote the whole file and deleted every comment in it. A file it cannot edit in place, such as one written as a single `{...}`, is still rewritten in full.
+- `trmnlp test` checks a recipe about a quarter faster. The dark mode checks load each page once instead of three times, and the check for a blank screen counts pixels faster. The results are the same.
 
 ## 0.35.7
 
