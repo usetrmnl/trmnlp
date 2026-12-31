@@ -43,6 +43,7 @@ module TRMNLP
 
       @watcher.start if @context.config.project.live_render?
 
+      @config_lock = Mutex.new
       @live_reload_clients = []
       @watcher.on_change do |view, user_data|
         payload = {
@@ -149,14 +150,9 @@ module TRMNLP
     patch '/api/config' do
       changes = validate_custom_fields!(request.body.read)
 
-      config_path = @context.paths.trmnlp_config
-      config = read_project_config(config_path)
-      removed, saved = changes.partition { |_, value| value.nil? }.map(&:to_h)
-      config['custom_fields'] = config.fetch('custom_fields', {}).except(*removed.keys).merge(saved)
-      config_path.write(YAML.dump(config))
+      @config_lock.synchronize { save_custom_fields(changes) }
 
-      # Reload config and re-poll so URLs/headers pick up the new values
-      @context.config.project.reload!
+      # Re-poll so URLs/headers pick up the new values
       @poller.poll_data
 
       halt_with_json(200, success: true, custom_fields: @context.config.project.custom_fields)
@@ -229,6 +225,15 @@ module TRMNLP
     def merge_variables
       device = @user_data_assembler.device_from_params(params)
       @context.third_party_markup&.preview_merge_variables(device:) || @user_data_assembler.call(device:)
+    end
+
+    def save_custom_fields(changes)
+      config_path = @context.paths.trmnlp_config
+      config = read_project_config(config_path)
+      removed, saved = changes.partition { |_, value| value.nil? }.map(&:to_h)
+      config['custom_fields'] = config.fetch('custom_fields', {}).except(*removed.keys).merge(saved)
+      config_path.write(YAML.dump(config))
+      @context.config.project.reload!
     end
 
     # Validates the incoming custom-fields payload, raising InvalidCustomFields

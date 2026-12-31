@@ -563,6 +563,17 @@ RSpec.describe TRMNLP::App do
       expect(last_response.status).to eq(200)
     end
 
+    it 'keeps every field when two pages save at the same time' do
+      allow(YAML).to receive(:dump).and_wrap_original do |dump, config|
+        sleep 0.02
+        dump.call(config)
+      end
+      %w[one two three].map do |name|
+        Thread.new { Rack::MockRequest.new(app).patch('/api/config', input: { custom_fields: { name => 'x' } }.to_json) }
+      end.each(&:join)
+      expect(YAML.load_file(config_file)['custom_fields']).to include('one', 'two', 'three')
+    end
+
     it 'preserves unrelated keys in .trmnlp.yml' do
       patch_config({ custom_fields: { character_name: 'Bingo' } }.to_json)
 
