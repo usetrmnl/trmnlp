@@ -229,6 +229,7 @@ input[type='checkbox'] {
   inset: 0 0 68px;
   overflow: auto;
   overscroll-behavior: contain;
+  scrollbar-width: thin;
 }
 #canvas {
   margin: auto;
@@ -527,79 +528,12 @@ select {
 #fieldError {
   color: #ff9279;
 }
-@media (max-width: 840px) {
-  #controls {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-  #controls nav {
-    margin-right: 145px;
-  }
-  .show {
-    height: 28px;
-  }
-  .zoom button {
-    padding: 0 5px;
-  }
-  header {
-    padding: 7px 9px;
-    gap: 5px;
-  }
-  #palette,
-  #orientation,
-  .local {
-    display: none;
-  }
-}
-@media (max-width: 580px) {
-  #controls nav {
-    margin-right: 0;
-  }
-  .zoom {
-    top: 42px;
-  }
-  #controls nav button {
-    font-size: 12px;
-    padding: 0 6px;
-  }
-  #tools {
-    font-size: 12px;
-  }
-  #formats {
-    margin-left: auto;
-  }
-  #dock button {
-    font-size: 12px;
-  }
-  #elapsed {
-    display: none;
-  }
-  header .space {
-    min-width: 12%;
-  }
-  #device {
-    margin-left: auto;
-  }
-  #formats {
-    margin-left: 0;
-  }
-  #tools {
-    margin-left: auto;
-  }
-  footer {
-    padding: 6px 9px;
-  }
-}
-
 #canvas.grayscale iframe {
   filter: grayscale(1);
 }
 #canvas figure:focus-visible {
   border-radius: 5px;
   outline-offset: 4px;
-}
-#viewport {
-  scrollbar-width: thin;
 }
 #orientation svg {
   width: 15px;
@@ -671,44 +605,76 @@ body:has(#display[open]) #device,
 #controls .zoom button {
   height: 30px;
 }
-@media (max-width: 580px) {
+@media (max-width: 840px) {
   #controls {
-    flex-direction: column;
+    flex-direction: row;
+    flex-wrap: wrap;
   }
   #controls nav {
-    max-width: 100%;
+    margin-right: 145px;
   }
-  #controls nav button {
-    font-size: 11px;
+  .show {
+    height: 28px;
   }
-  #controls nav i,
-  #controls nav svg {
-    width: 12px;
+  .zoom button {
+    padding: 0 5px;
   }
-  #dock button {
-    padding: 0 9px;
+  header {
+    padding: 7px 9px;
+    gap: 5px;
+  }
+  #palette,
+  #orientation,
+  .local {
+    display: none;
   }
 }
-
 @media (max-width: 580px) {
   header {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;
   }
-  header .space {
+  header .space,
+  #elapsed {
     display: none;
   }
   #device {
     grid-column: 3 / 5;
+    margin-left: auto;
   }
   #formats {
     grid-column: 1 / 3;
     justify-self: start;
   }
-  #tools {
-    justify-self: end;
-  }
+  #tools,
   #refresh {
     justify-self: end;
+  }
+  #controls {
+    flex-direction: column;
+  }
+  #controls nav {
+    max-width: 100%;
+    margin-right: 0;
+  }
+  #controls nav button {
+    font-size: 11px;
+    padding: 0 6px;
+  }
+  #controls nav svg {
+    width: 12px;
+  }
+  .zoom {
+    top: 42px;
+  }
+  #tools,
+  #dock button {
+    font-size: 12px;
+  }
+  #dock button {
+    padding: 0 9px;
+  }
+  footer {
+    padding: 6px 9px;
   }
 }

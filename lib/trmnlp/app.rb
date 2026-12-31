@@ -76,7 +76,7 @@ module TRMNLP
     end
 
     # The plugin's sandboxed page sends this Origin. Codespaces has only the looser protection, which lets it through.
-    before { halt 403 if request.post? && request.env['HTTP_ORIGIN'] == 'null' }
+    before { halt 403 if (request.post? || request.patch?) && request.env['HTTP_ORIGIN'] == 'null' }
 
     post('/webhook') { halt_with_json(*@context.webhook_receiver.call(request.body.read, params.to_h)) }
 
@@ -154,28 +154,8 @@ module TRMNLP
     end
 
     # API: update the project config's custom_fields in .trmnlp.yml
-    post '/api/config' do
-      content_type :json
-
-      custom_fields = validate_custom_fields!(request.body.read)
-
-      config_path = @context.paths.trmnlp_config
-      config = read_project_config(config_path)
-      config['custom_fields'] = custom_fields
-      config_path.write(YAML.dump(config))
-
-      # Reload config and re-poll so URLs/headers pick up the new values
-      @context.config.project.reload!
-      @poller.poll_data
-
-      { success: true, custom_fields: @context.config.project.custom_fields }.to_json
-    rescue InvalidCustomFields => e
-      status 400
-      { error: e.message }.to_json
-    rescue StandardError => e
-      status 500
-      { error: e.message }.to_json
-    end
+    post('/api/config') { save_custom_fields }
+    patch('/api/config') { save_custom_fields }
 
     get '/oauth/connect' do
       halt 400, 'OAuth is not configured. Add the oauth_* keys to src/settings.yml.' unless @oauth_session.configured?
@@ -249,6 +229,26 @@ module TRMNLP
 
     # Plain text, because the body can repeat the address, and as HTML a script in it would run.
     def halt_with_text(status_code, body) = halt(status_code, { 'content-type' => 'text/plain' }, body)
+
+    def save_custom_fields
+      custom_fields = validate_custom_fields!(request.body.read)
+
+      config_path = @context.paths.trmnlp_config
+      config = read_project_config(config_path)
+      custom_fields = config.fetch('custom_fields', {}).merge(custom_fields) if request.patch?
+      config['custom_fields'] = custom_fields
+      config_path.write(YAML.dump(config))
+
+      # Reload config and re-poll so URLs/headers pick up the new values
+      @context.config.project.reload!
+      @poller.poll_data
+
+      halt_with_json(200, success: true, custom_fields: @context.config.project.custom_fields)
+    rescue InvalidCustomFields => e
+      halt_with_json(400, error: e.message)
+    rescue StandardError => e
+      halt_with_json(500, error: e.message)
+    end
 
     # Validates the incoming custom-fields payload, raising InvalidCustomFields
     # (reported to the user as a 400) on bad input. JSON.parse only yields

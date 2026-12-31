@@ -26,6 +26,12 @@ trmnlp serve                  # preview at http://localhost:4567
 
 Have Ruby 4.0 or newer? `gem install trmnl_preview` starts faster — see [Installing via RubyGems](#installing-via-rubygems).
 
+### Experimental preview workspace
+
+Run `trmnlp serve` from your plugin directory and open [the workspace](http://localhost:4567/workspace.html). The [classic preview](http://localhost:4567) remains the default.
+
+View all four layouts together or choose a layout and click **Compare HTML and PNG** to see the two renders side by side. Use the device menu to try another screen or palette. **Variables** lets you search plugin data and TRMNL variables. **Custom fields** edits select and boolean fields in your local `.trmnlp.yml`.
+
 ## Project Structure
 
 This is the structure of a plugin project:

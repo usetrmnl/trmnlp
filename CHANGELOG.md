@@ -6,6 +6,7 @@
 - Added an experimental local preview at `/workspace.html` with all four layouts, fit and zoom controls, and side-by-side HTML and PNG previews.
 - In the workspace, you can preview different devices, edit custom fields, and search across separate sections for plugin data and TRMNL variables.
 - The Ruby preview server now returns `plugin_id` from `settings.yml` in `GET /api/config` so the workspace can show the ID alongside the plugin name.
+- The workspace uses `PATCH /api/config` to save only the custom fields you change, preserving unset fields and existing YAML values.
 
 ## 0.35.7
 

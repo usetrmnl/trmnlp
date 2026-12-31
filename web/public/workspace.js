@@ -477,6 +477,35 @@ $('#data').onclose = () => {
   $('#search').oninput = null;
   $('#json').replaceChildren();
 };
+function fieldControl(field, current) {
+  if (field.field_type === 'boolean') {
+    const toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.setAttribute('role', 'switch');
+    toggle.checked = String(current).toLowerCase() !== 'false';
+    return toggle;
+  }
+  if (field.field_type !== 'select' || !Array.isArray(field.options)) return;
+
+  const select = document.createElement('select');
+  for (const option of field.options) {
+    if (option == null) continue;
+    const pair = typeof option === 'object' ? Object.entries(option)[0] : [option, option];
+    if (pair) select.add(new Option(...pair));
+  }
+  if (!select.options.length) return;
+
+  const normalize = (x) => String(x).toLowerCase().replaceAll(' ', '_');
+  const selected = [...select.options].find((o) => normalize(o.value) === normalize(current));
+  if (selected) selected.selected = true;
+  else {
+    const placeholder = new Option(current || 'Choose an option', '', true, true);
+    placeholder.disabled = true;
+    select.add(placeholder, 0);
+  }
+  return select;
+}
+
 $('#fields').onclick = async () => {
   const form = $('#editor form'),
     inputs = $('#inputs'),
@@ -488,28 +517,21 @@ $('#fields').onclick = async () => {
   try {
     const config = await json('/api/config');
     const values = config.custom_fields || {};
+    const changes = new Map();
     for (const field of config.plugin_fields) {
       const key = field.keyname;
-      if (sensitive.test(key) || !['select', 'boolean'].includes(field.field_type)) continue;
+      if (sensitive.test(key)) continue;
+      const control = fieldControl(field, values[key] ?? field.default);
+      if (!control) continue;
       const label = document.createElement('label');
-      const boolean = field.field_type === 'boolean';
-      const control = document.createElement(boolean ? 'input' : 'select');
-      const current = values[key] ?? field.default;
       label.textContent = field.name || key;
-      control.name = key;
-      if (boolean) {
-        control.type = 'checkbox';
-        control.setAttribute('role', 'switch');
-        control.checked = String(current).toLowerCase() !== 'false';
-      } else {
-        const normalize = (x) => String(x).toLowerCase().replaceAll(' ', '_');
-        for (const option of field.options) {
-          const [title, value] = typeof option === 'string' ? [option, option] : Object.entries(option)[0];
-          control.add(new Option(title, value));
-        }
-        const selected = [...control.options].find((o) => normalize(o.value) === normalize(current));
-        if (selected) selected.selected = true;
-      }
+      const read = () => (control.type === 'checkbox' ? String(control.checked) : control.value);
+      const initial = read();
+      control.onchange = () => {
+        const value = read();
+        if (value === initial) changes.delete(key);
+        else changes.set(key, value);
+      };
       label.append(control);
       inputs.append(label);
     }
@@ -522,16 +544,10 @@ $('#fields').onclick = async () => {
       e.preventDefault();
       save.disabled = true;
       try {
-        const latest = await json('/api/config');
-        const fields = new FormData(form);
-        for (const toggle of inputs.querySelectorAll('input[type="checkbox"]')) {
-          fields.set(toggle.name, String(toggle.checked));
-        }
-        const custom_fields = { ...latest.custom_fields, ...Object.fromEntries(fields) };
         const r = await fetch('/api/config', {
-          method: 'POST',
+          method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ custom_fields }),
+          body: JSON.stringify({ custom_fields: Object.fromEntries(changes) }),
         });
         if (!r.ok) throw Error();
         $('#editor').close();

@@ -543,6 +543,25 @@ RSpec.describe TRMNLP::App do
       post '/api/config', payload, { 'CONTENT_TYPE' => 'application/json' }
     end
 
+    context 'when the workspace sends PATCH /api/config' do
+      let(:app) { Class.new(described_class) { set :protection, true } }
+      let(:changes) { { custom_fields: { counts: 'false' } }.to_json }
+
+      it 'merges edits with the current file without stringifying unrelated values' do
+        File.write(config_file, YAML.dump('custom_fields' => { 'limit' => 3 }))
+
+        patch '/api/config', changes, { 'CONTENT_TYPE' => 'application/json' }
+
+        expect(YAML.safe_load_file(config_file)['custom_fields']).to eq('limit' => 3, 'counts' => 'false')
+      end
+
+      it 'refuses changes from sandboxed plugin pages' do
+        patch '/api/config', changes, { 'CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => 'null' }
+
+        expect(last_response.status).to eq(403)
+      end
+    end
+
     it 'saves the custom fields to .trmnlp.yml and reports them back stringified' do
       post_config({ custom_fields: { character_name: 'Bingo', character_age: 6 } }.to_json)
 
