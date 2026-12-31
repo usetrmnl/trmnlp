@@ -590,7 +590,7 @@ select {
 #fieldError {
   color: #ff9279;
 }
-#canvas.grayscale figure:not(.color) iframe {
+#canvas.grayscale iframe {
   filter: grayscale(1);
 }
 #canvas figure:focus-visible {
@@ -662,6 +662,12 @@ body:has(#display[open]) #device,
 }
 #display label {
   font-weight: 500;
+}
+#display label:has(#gray:disabled) {
+  opacity: 0.5;
+}
+#gray:disabled {
+  cursor: default;
 }
 #controls nav button,
 #controls .zoom button {

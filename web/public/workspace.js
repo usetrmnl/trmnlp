@@ -189,6 +189,9 @@ async function pluginStatus() {
   return error && 'Transform failed';
 }
 let revision = 0;
+const gray = $('#gray');
+let preferGrayscale = gray.checked;
+
 function render() {
   if (!picker) return;
   for (const update of displayDropdowns) update();
@@ -196,7 +199,9 @@ function render() {
     started = performance.now();
   const { model, palette, width, height, isPortrait } = picker.state;
   $('#model').textContent = model.label || model.name;
-  canvas.classList.toggle('grayscale', $('#gray').checked);
+  gray.disabled = palette.framework_class.includes('color');
+  gray.checked = !gray.disabled && preferGrayscale;
+  canvas.classList.toggle('grayscale', gray.checked);
   $('#palette').textContent = palette.grays || palette.name;
   $('#orientation').innerHTML = icon(isPortrait ? 'vertical' : 'horizontal');
   $('#dimensions').textContent = width + ' × ' + height;
@@ -231,7 +236,6 @@ function render() {
         frame = document.createElement('div');
       const caption = document.createElement('figcaption');
       caption.textContent = names[key] + (mode === 'compare' ? ' · ' + format.toUpperCase() : '');
-      node.classList.toggle('color', palette.framework_class.includes('color'));
       node.tabIndex = 0;
       node.setAttribute('role', 'button');
       node.setAttribute('aria-label', 'Select ' + names[key] + ' ' + format);
@@ -389,9 +393,12 @@ for (const id of ['scale', 'text_scale']) {
   for (const size of sizes) $('#' + id).add(new Option(size || 'Regular', size, !size, !size));
 }
 for (const el of $$('#display>label select')) el.onchange = () => render();
-$('#gray').onchange = (e) => canvas.classList.toggle('grayscale', e.target.checked);
+gray.onchange = () => {
+  preferGrayscale = gray.checked;
+  canvas.classList.toggle('grayscale', gray.checked);
+};
 $('#reset').onclick = () => {
-  $('#gray').checked = true;
+  preferGrayscale = true;
   for (const el of $$('#display>label select')) el.value = '';
   picker.setParams({ modelName: picker.state.model.name, isPortrait: false, isDarkMode: false });
 };

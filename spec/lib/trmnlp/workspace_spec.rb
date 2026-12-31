@@ -240,11 +240,36 @@ RSpec.describe 'Preview workspace' do
     expect(addresses).to all(include('width=1600&height=960', 'orientation=portrait'))
   end
 
+  def select_palette(name)
+    @page.all('#picker .display-select').last.click
+    @page.find('[role=option]', text: name).click
+  end
+
+  it 'disables the grayscale checkbox on color screens' do
+    @page.find('#device').click
+    select_palette('Six colors')
+    expect(@page).to have_unchecked_field('Grayscale HTML preview', disabled: true)
+  end
+
+  it 'restores the grayscale checkbox when returning to a monochrome screen' do
+    @page.find('#device').click
+    select_palette('Six colors')
+    select_palette('Mono')
+    expect(@page).to have_checked_field('Grayscale HTML preview', disabled: false)
+  end
+
+  it 'keeps grayscale off after a color palette if the user turned it off' do
+    @page.find('#device').click
+    @page.uncheck('Grayscale HTML preview')
+    select_palette('Six colors')
+    select_palette('Mono')
+    expect(@page).to have_unchecked_field('Grayscale HTML preview', disabled: false)
+  end
+
   { 'Mono' => 'grayscale(1)', 'Six colors' => 'none' }.each do |palette, filter|
     it "draws the HTML of the #{palette} palette with the filter #{filter}" do
       @page.find('#device').click
-      @page.all('#picker .display-select').last.click
-      @page.find('[role=option]', text: palette).click
+      select_palette(palette)
       expect(@page.evaluate_script("getComputedStyle(document.querySelector('#canvas iframe')).filter")).to eq(filter)
     end
   end
