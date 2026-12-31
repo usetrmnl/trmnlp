@@ -3,9 +3,9 @@
 require 'securerandom'
 require 'sinatra'
 require 'sinatra/base'
-require 'yaml'
 
 require_relative 'context'
+require_relative 'custom_fields_file'
 require_relative 'errors'
 require_relative 'screen_generator'
 require_relative 'screenshot'
@@ -228,11 +228,7 @@ module TRMNLP
     end
 
     def save_custom_fields(changes)
-      config_path = @context.paths.trmnlp_config
-      config = read_project_config(config_path)
-      removed, saved = changes.partition { |_, value| value.nil? }.map(&:to_h)
-      config['custom_fields'] = config.fetch('custom_fields', {}).except(*removed.keys).merge(saved)
-      config_path.write(YAML.dump(config))
+      CustomFieldsFile.new(@context.paths.trmnlp_config).save(changes)
       @context.config.project.reload!
     end
 
@@ -260,14 +256,6 @@ module TRMNLP
       json
     rescue JSON::ParserError => e
       raise InvalidCustomFields, "request body is not valid JSON: #{e.message}"
-    end
-
-    # Mirrors Config::Project#reload! so a round-trip through the editor
-    # preserves whatever else lives in .trmnlp.yml.
-    def read_project_config(config_path)
-      return {} unless config_path.exist?
-
-      YAML.safe_load_file(config_path, permitted_classes: [Date, Time]) || {}
     end
 
     # On timeout (queue idle), a colon-prefixed SSE comment line both
