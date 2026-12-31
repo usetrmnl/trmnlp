@@ -69,7 +69,7 @@ GEM
       bigdecimal
       rexml
     crass (1.0.10)
-    csv (3.3.8)
+    csv (3.4.0)
     diff-lcs (1.6.2)
     drb (2.3.2)
     faraday (2.17.0)
@@ -101,6 +101,7 @@ GEM
     mini_magick (5.4.1)
       logger
     mini_mime (1.1.5)
+    mini_portile2 (2.8.9)
     minitest (6.1.0)
       drb (~> 2.0)
       prism (>= 1.5, < 3)
@@ -115,9 +116,12 @@ GEM
     net-protocol (0.4.0)
       timeout
     nio4r (2.7.5)
-    nokogiri (1.19.7-arm64-darwin)
+    nokogiri (1.19.8)
+      mini_portile2 (~> 2.8.2)
       racc (~> 1.4)
-    nokogiri (1.19.7-x86_64-linux-gnu)
+    nokogiri (1.19.8-arm64-darwin)
+      racc (~> 1.4)
+    nokogiri (1.19.8-x86_64-linux-gnu)
       racc (~> 1.4)
     oauth2 (2.1.0)
       anonymous_loader (~> 0.1, >= 0.1.5)
@@ -135,6 +139,7 @@ GEM
     parser (3.3.14.0)
       ast (~> 2.4.1)
       racc
+    prism (2.3.0)
     prism (2.3.0-arm64-darwin)
     prism (2.3.0-x86_64-linux-gnu)
     public_suffix (7.1.0)
