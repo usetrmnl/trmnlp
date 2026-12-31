@@ -35,7 +35,8 @@ module TRMNLP
       return if text.match?(UNUSUAL_LINE_ENDS)
 
       edited = changes.reduce(text) { |current, (name, value)| Edit.new(current).call(name, value) }
-      edited if YAML.safe_load(edited, **LOAD_OPTIONS).eql?(expected)
+      # Block text at the end of a file needs the newline that some files lack.
+      [edited, edited + (text[/\r?\n/] || "\n")].find { YAML.safe_load(it, **LOAD_OPTIONS).eql?(expected) }
     rescue Psych::Exception
       nil
     end
@@ -99,7 +100,7 @@ module TRMNLP
       def replace_value((key, old), value)
         first, *rest = entry_lines('', value)
         first = first.delete_prefix("'':").lstrip
-        list = block_collection?(old) && old.is_a?(Psych::Nodes::Sequence)
+        list = value.is_a?(Array) && old.is_a?(Psych::Nodes::Sequence) && block_collection?(old)
         splice(offset(key.end_line, key.end_column), line_end(end_of(old)),
                [before_value(key, old, first) + first + after_value(key, old),
                 *indent(rest, (list ? old : key).start_column)])
@@ -125,10 +126,11 @@ module TRMNLP
       # YAML in block style, one string per line. Text that ends in empty lines goes in quotes, because
       # in block style the lines after it in the file would become part of it.
       def entry_lines(name, value)
-        lines = YAML.dump({ name => value }, line_width: -1).lines(chomp: true).drop(1)
-        return lines unless value.is_a?(String) && lines.first.match?(/\|\d*\+\z/)
+        key = YAML.dump({ name => nil }).lines[1].rstrip
+        return [key, *indent(value.flat_map { |entry| entry_lines(*entry) }, 2)] if value.is_a?(Hash) && value.any?
 
-        [lines.first.sub(/\|\d*\+\z/) { value.to_json }]
+        lines = YAML.dump({ name => value }, line_width: -1).lines(chomp: true).drop(1)
+        lines.grep(/\|\d*\+\z/).empty? ? lines : ["#{key} #{value.to_json}"]
       end
 
       def indent(lines, column) = lines.map { it.empty? ? it : (' ' * column) + it }

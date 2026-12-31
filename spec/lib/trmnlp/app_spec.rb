@@ -705,6 +705,36 @@ RSpec.describe TRMNLP::App do
       end
     end
 
+    it 'keeps the comments of a new plugin when it saves text that ends in empty lines' do
+      template = File.read(File.join(__dir__, '../../../templates/init/.trmnlp.yml'))
+      context.paths.trmnlp_config.write(template)
+      patch_config({ custom_fields: { bio: "Six\nSeven\n\n" } }.to_json)
+
+      expect(File.read(config_file))
+        .to eq(template.sub('custom_fields: {}', "custom_fields:\n  bio: \"Six\\nSeven\\n\\n\""))
+    end
+
+    it 'keeps the comments when an item of a list ends in empty lines' do
+      context.paths.trmnlp_config.write("# mine\ncustom_fields:\n  bio: Six\n")
+      patch_config({ custom_fields: { bio: ["Six\nSeven\n\n"] } }.to_json)
+
+      expect(File.read(config_file)).to eq("# mine\ncustom_fields:\n  bio: [\"Six\\nSeven\\n\\n\"]\n")
+    end
+
+    it 'keeps the comments of a file without a newline at its end' do
+      context.paths.trmnlp_config.write("# mine\ncustom_fields:\n  age: 6")
+      patch_config({ custom_fields: { bio: "Six\nSeven\n" } }.to_json)
+
+      expect(File.read(config_file)).to eq("# mine\ncustom_fields:\n  age: 6\n  bio: |\n    Six\n    Seven\n")
+    end
+
+    it 'keeps the comments when text that starts with empty lines replaces a list' do
+      context.paths.trmnlp_config.write("# mine\ncustom_fields:\n  bio:\n    - Six\n  age: 6\n")
+      patch_config({ custom_fields: { bio: "\n\nSix" } }.to_json)
+
+      expect(File.read(config_file)).to start_with("# mine\n")
+    end
+
     it 'leaves a file that is not valid YAML as it was' do
       context.paths.trmnlp_config.write("custom_fields: [\n")
       patch_config({ custom_fields: { age: 6 } }.to_json)
