@@ -7,8 +7,9 @@ SimpleCov.start do
   add_filter '/spec/'
   # Enforce the floor in CI only: a partial local run loads just a few
   # files and would otherwise report a misleadingly low number. Ratchet
-  # this upward as coverage improves.
-  minimum_coverage 90 if ENV.fetch('CI', false) == 'true'
+  # this upward as coverage improves. The CI lanes that only run `trmnlp test`
+  # do so in processes of its own, which are not measured, so they skip it.
+  minimum_coverage 90 if ENV.fetch('CI', false) == 'true' && !ENV.key?('SKIP_COVERAGE_FLOOR')
 end
 
 require File.join(__dir__, '../lib/trmnlp')

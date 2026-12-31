@@ -21,7 +21,7 @@ trmnlp is the local toolkit for TRMNL plugins: `serve`, `build`, `lint`, `test`,
 ## Running it
 
 - Ruby from `.ruby-version` (via mise or similar). `bundle install`, then `bundle exec bin/trmnlp <command>` from `lib/`.
-- Specs: `bundle exec rspec`. It takes about 1–2 minutes.
+- Specs: `bundle exec rspec`. All of them take about 12 minutes, 10 of them in `spec/lib/trmnlp/commands/test_spec.rb`. Without that file it is about 2; CI splits it over six lanes.
 - Many specs drive a real Firefox, so Firefox must be installed.
 - Also needed: `libfaketime`, `imagemagick` (7) and `zbar`.
 - Also needed: Node 24, PHP and Python, for the transform specs.
