@@ -4,15 +4,15 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>TRMNLP · Preview</title>
+    <link rel="icon" href="trmnl-glyph.svg" type="image/svg+xml" />
+    <link rel="icon" href="trmnl-glyph-black.svg" type="image/svg+xml" media="(prefers-color-scheme: light)" />
     <link rel="stylesheet" href="workspace.css" />
     <script defer src="/trmnl-picker.js"></script>
     <script defer src="workspace.js"></script>
   </head>
   <body>
     <header>
-      <svg class="brand" viewBox="0 0 24 24" aria-label="TRMNLP">
-        <g id="mark"><path id="ray" d="M11 1l2 5-3 1-2-5z" /></g>
-      </svg>
+      <img class="brand" src="trmnl-glyph.svg" alt="TRMNL" />
       <div class="project">
         <strong id="project">TRMNLP</strong>
         <small id="plugin-id" hidden></small>
@@ -48,11 +48,16 @@
           <button data-view="quadrant"><i data-icon="quadrant"></i>Quadrant</button>
         </nav>
         <label class="control show"><input id="all" type="checkbox" checked />Show all</label>
-        <div class="group zoom">
-          <button id="minus" aria-label="Zoom out"><i data-icon="minus"></i></button>
-          <button id="zoom" title="Fit preview (F)">Fit</button>
-          <button id="plus" aria-label="Zoom in"><i data-icon="plus"></i></button>
-          <button id="actual" title="Actual size (0)" aria-label="Actual size">1:1</button>
+        <div class="zoom">
+          <div class="group">
+            <button id="minus" aria-label="Zoom out"><i data-icon="minus"></i></button>
+            <button id="zoom" title="Fit preview (F)">100%</button>
+            <button id="plus" aria-label="Zoom in"><i data-icon="plus"></i></button>
+          </div>
+          <div class="group">
+            <button id="fit" title="Fit preview (F)">Fit</button>
+            <button id="actual" title="Actual size (0)" aria-label="Actual size">1:1</button>
+          </div>
         </div>
       </div>
       <section id="viewport" aria-label="Device previews"><div id="canvas"></div></section>

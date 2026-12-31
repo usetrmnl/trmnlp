@@ -28,8 +28,7 @@ footer,
 button,
 .row,
 #dock,
-.item,
-#controls {
+.item {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -45,7 +44,6 @@ header {
   min-height: 50px;
 }
 .brand {
-  fill: #ff694a;
   width: 22px;
   height: 22px;
   margin-right: 5px;
@@ -190,8 +188,10 @@ main {
   top: 10px;
   left: 10px;
   right: 10px;
-  align-items: flex-start;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  place-items: start;
+  gap: 8px;
   pointer-events: none;
 }
 #controls > * {
@@ -210,9 +210,10 @@ input[type='checkbox'] {
   cursor: pointer;
 }
 .zoom {
-  position: absolute;
-  right: 0;
-  top: 0;
+  display: grid;
+  gap: 8px;
+  grid-column: 2;
+  grid-row: 1 / span 2;
   font-variant-numeric: tabular-nums;
 }
 .zoom button {
@@ -221,7 +222,9 @@ input[type='checkbox'] {
 #zoom {
   min-width: 55px;
 }
+#fit,
 #actual {
+  flex: 1;
   font-size: 11px;
 }
 #viewport {
@@ -606,13 +609,6 @@ body:has(#display[open]) #device,
   height: 30px;
 }
 @media (max-width: 840px) {
-  #controls {
-    flex-direction: row;
-    flex-wrap: wrap;
-  }
-  #controls nav {
-    margin-right: 145px;
-  }
   .show {
     height: 28px;
   }
@@ -650,12 +646,9 @@ body:has(#display[open]) #device,
   #refresh {
     justify-self: end;
   }
-  #controls {
-    flex-direction: column;
-  }
   #controls nav {
+    grid-column: 1 / -1;
     max-width: 100%;
-    margin-right: 0;
   }
   #controls nav button {
     font-size: 11px;
@@ -665,7 +658,7 @@ body:has(#display[open]) #device,
     width: 12px;
   }
   .zoom {
-    top: 42px;
+    grid-row: 2 / span 2;
   }
   #tools,
   #dock button {

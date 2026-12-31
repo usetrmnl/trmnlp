@@ -76,6 +76,39 @@ RSpec.describe 'Preview workspace' do
     @page.find('#status', text: 'Ready')
   end
 
+  it 'displays the bundled TRMNL glyph in the header' do
+    expect(@page.find('header img.brand[src="trmnl-glyph.svg"]').evaluate_script('this.naturalWidth')).to be_positive
+  end
+
+  it 'places both zoom presets below the incremental controls' do
+    bottom = @page.find('#plus').rect.then { it.y + it.height }
+    expect(%w[fit actual].map { @page.find("##{it}").rect.y }).to all(be >= bottom)
+  end
+
+  it 'fits all four frames in the preview after manual zoom' do
+    5.times { @page.find('#plus').click }
+    @page.click_button('Fit', exact: true)
+    expect(@page.evaluate_script(<<~JS)).to be(true)
+      (() => {
+        const area = document.querySelector('#viewport').getBoundingClientRect();
+        const frames = [...document.querySelectorAll('.frame')];
+        return frames.length === 4 && frames.every(frame => {
+          const rect = frame.getBoundingClientRect();
+          return rect.left >= area.left && rect.right <= area.right &&
+                 rect.top >= area.top && rect.bottom <= area.bottom;
+        });
+      })()
+    JS
+  end
+
+  it 'enlarges a single quadrant beyond actual size when there is room' do
+    @page.uncheck('Show all')
+    @page.find('#actual').click
+    width = @page.find('.frame').rect.width
+    @page.click_button('Fit', exact: true)
+    expect(@page.find('.frame').rect.width).to be > width
+  end
+
   it 'saves an explicit false without replacing unknown options, unset fields or concurrent changes' do
     @page.click_button('Custom fields')
     @page.uncheck('Counts')
@@ -107,7 +140,8 @@ RSpec.describe 'Preview workspace' do
       @page.click_button('Custom fields')
       @page.select('Popular', from: 'Featured')
       apply
-      expect(@page.evaluate_script('[...document.images].map(img => img.naturalWidth)')).to eq([2] * count)
+      widths = @page.evaluate_script("Array.from(document.querySelectorAll('#canvas img'), img => img.naturalWidth)")
+      expect(widths).to eq([2] * count)
     end
   end
 

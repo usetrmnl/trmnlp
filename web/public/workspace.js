@@ -31,8 +31,6 @@ function icon(name) {
     '"/></svg>'
   );
 }
-for (let i = 1; i < 8; i++)
-  $('#mark').insertAdjacentHTML('beforeend', '<use href="#ray" transform="rotate(' + i * 45 + ' 12 12)"/>');
 $$('[data-icon]').forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
 for (const dialog of $$('dialog')) {
   const close = document.createElement('button');
@@ -78,6 +76,7 @@ let picker,
   mode = 'html',
   zoom = null,
   ratio = 1,
+  fitRatio = 1,
   tiles = [],
   paused = false,
   connected = false;
@@ -100,15 +99,11 @@ function layout() {
     label = 24;
   const extraW = gap * (all.checked ? 1 : cols - 1);
   const extraH = all.checked ? label * 2 + gap : rows * label + (rows - 1) * gap;
-  const available = viewport.clientWidth - 2 * ($('nav').offsetWidth + 20);
-  const naturalWidth =
-    baseW * cols * (zoom ?? Math.min(1, (viewport.clientHeight - 80) / (baseH * rows))) + extraW;
-  const top = narrow ? 94 : available < naturalWidth ? 85 : 48;
-  const width = viewport.clientWidth - 32,
-    height = viewport.clientHeight - top - 12;
-  ratio =
-    zoom ??
-    Math.max(0.06, Math.min((width - extraW) / (baseW * cols), (height - extraH) / (baseH * rows), 1));
+  const top = $('#controls').offsetHeight + 20;
+  const width = viewport.clientWidth - 32 - extraW;
+  const height = viewport.clientHeight - top - 12;
+  fitRatio = Math.max(0.01, Math.min(width / (baseW * cols), (height - extraH) / (baseH * rows)));
+  ratio = zoom ?? fitRatio;
   const totalW = Math.ceil(baseW * cols * ratio + extraW),
     totalH = Math.ceil(baseH * rows * ratio + extraH);
   canvas.style.width = totalW + 'px';
@@ -124,10 +119,11 @@ function layout() {
     media.style.transform = 'scale(' + ratio + ')';
   });
   $('#zoom').textContent = Math.round(ratio * 100) + '%';
-  $('#zoom').title = zoom === null ? 'Fit active' : 'Fit preview (F)';
+  $('#fit').setAttribute('aria-pressed', zoom === null);
+  $('#actual').setAttribute('aria-pressed', zoom === 1);
 }
 function setZoom(value) {
-  zoom = value === null ? null : Math.max(0.05, Math.min(3, value));
+  zoom = value === null ? null : Math.max(0.01, Math.min(3 * Math.max(1, fitRatio), value));
   layout();
   viewport.scrollTo(
     (viewport.scrollWidth - viewport.clientWidth) / 2,
@@ -138,7 +134,7 @@ new ResizeObserver(layout).observe(viewport);
 $('#minus').onclick = () => setZoom(ratio / 1.2);
 $('#plus').onclick = () => setZoom(ratio * 1.2);
 $('#actual').onclick = () => setZoom(1);
-$('#zoom').onclick = () => setZoom(null);
+$('#fit').onclick = $('#zoom').onclick = () => setZoom(null);
 
 function deviceParams(format) {
   const { model, palette, width, height, screenClasses, isPortrait } = picker.state;
@@ -382,7 +378,7 @@ document.addEventListener('keydown', (e) => {
     3: '[data-view=half_vertical]',
     4: '[data-view=quadrant]',
     a: '#all',
-    f: '#zoom',
+    f: '#fit',
     0: '#actual',
     '+': '#plus',
     '=': '#plus',
