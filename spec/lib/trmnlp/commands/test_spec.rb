@@ -261,6 +261,26 @@ RSpec.describe 'trmnlp test' do
       end
     end
 
+    context 'when it compares a view with its dark mode' do
+      let(:spec_body) do
+        <<~RUBY
+          page_loads = 0
+          TRMNLP::Screenshot.prepend(Module.new { define_method(:show) { |*args, **options| page_loads += 1; super(*args, **options) } })
+
+          RSpec.describe 'Greeting' do
+            after(:context) { puts "page loads: \#{page_loads}" }
+
+            it_behaves_like 'a publishable recipe', screens: [{ device: { model: 'og_test', width: 800, height: 480 } }]
+          end
+        RUBY
+      end
+
+      # The fifth example of the group is the first dark mode check, after one for each of the four views.
+      it 'loads each of the two pages once' do
+        expect(run_tests('tests/greeting_spec.rb[1:1:5]').first).to include('1 example, 0 failures', "page loads: 2\n")
+      end
+    end
+
     context 'when a view draws its text in a fixed black' do
       let(:quadrant) { '<div class="layout"><span class="title" style="color:#000">{{ greeting }}</span></div>' }
 
