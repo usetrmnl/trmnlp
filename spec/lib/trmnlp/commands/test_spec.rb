@@ -449,17 +449,21 @@ RSpec.describe 'trmnlp test' do
         RUBY
       end
 
+      # One run for the three examples, since it fails each of the three options.
+      output = nil
+      before { output ||= run_tests.first }
+
       it 'fails the option whose request no mock answers' do
-        expect(run_tests.first).to include('expected a mock for every request, but none answers: GET https://away.test')
+        expect(output).to include('expected a mock for every request, but none answers: GET https://away.test')
       end
 
       it 'fails the option whose transform raises' do
-        expect(run_tests.first).to include('expected the transform to run without error, but: ')
+        expect(output).to include('expected the transform to run without error, but: ')
           .and include('no greeting for loud')
       end
 
       it 'fails the option whose data is past the payload limit' do
-        expect(run_tests.first).to include('with mood set to huge').and include('Large payload received')
+        expect(output).to include('with mood set to huge').and include('Large payload received')
       end
     end
 
