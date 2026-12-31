@@ -192,6 +192,34 @@ RSpec.describe TRMNLP::App do
     end
   end
 
+  describe 'a transform that fails on one device' do
+    before do
+      allow(context.config.plugin).to receive(:transforms_on_render?).and_return(true)
+      allow(context.user_data_assembler).to receive(:call) do |device:, &on_failure|
+        on_failure.call('KeyError: </script>') if device['model'] == 'og_png'
+        {}
+      end
+    end
+
+    it 'is a problem of the pages of that device only' do
+      pages = %w[og_png v2].map { |model| get('/render/full.html', model:, revision: '1').body }
+      expect(pages.map { it.include?('Transform failed: KeyError: \\u003c/script>') }).to eq([true, false])
+    end
+
+    it 'is in the status of that device only' do
+      statuses = %w[og_png v2].map { |model| JSON.parse(get('/api/status', model:, revision: '1').body) }
+      expect(statuses.map { it['transform_error'] }).to eq(['KeyError: </script>', nil])
+    end
+  end
+
+  describe 'GET /data' do
+    it 'reads new data in the middle of a draw, such as a webhook post' do
+      allow(context.user_data_assembler).to receive(:call).and_return({ 'count' => 1 }, { 'count' => 2 })
+      get '/api/status', revision: '1'
+      expect(JSON.parse(get('/data', revision: '1').body)).to eq('count' => 2)
+    end
+  end
+
   describe 'the layouts of one draw' do
     it 'share one run of the transform, also when the page looks for changed files between them' do
       allow(context.paths).to receive(:template).and_return(Pathname(File::NULL))
@@ -217,7 +245,8 @@ RSpec.describe TRMNLP::App do
       expect(status['payload_size']).to eq('{"k":"small"}'.bytesize)
     end
 
-    it 'reports a failed transform' do
+    it 'reports a transform that failed on a webhook post' do
+      allow(context.config.plugin).to receive(:transforms_on_render?).and_return(false)
       allow(context.transform_pipeline).to receive(:error).and_return('KeyError: nope')
 
       expect(status['transform_error']).to eq('KeyError: nope')

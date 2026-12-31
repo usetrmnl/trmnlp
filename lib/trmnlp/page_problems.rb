@@ -16,11 +16,12 @@ module TRMNLP
     )
 
     # Tells the preview around the page, which cannot read the page itself.
-    REPORT_SCRIPT = <<~JS.freeze
+    def self.report_script(transform_error) = <<~JS
       () => {
         const cutText = () => { #{CUT_TEXT_SCRIPT} };
         const leaked = document.body.innerText.match(new RegExp(#{LEAKED_TEXT_PATTERN.source.to_json}, 'g')) || [];
-        const problems = [...cutText(), ...[...new Set(leaked)].map((text) => `"${text}" is drawn on the screen`)];
+        const known = #{[transform_error&.then { "Transform failed: #{it}" }].compact.to_json.gsub('<', '\\u003c')};
+        const problems = [...known, ...cutText(), ...[...new Set(leaked)].map((text) => `"${text}" is drawn on the screen`)];
         parent.postMessage({ trmnlpProblems: problems }, '*');
       }
     JS

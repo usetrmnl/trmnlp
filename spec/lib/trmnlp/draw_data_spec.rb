@@ -45,6 +45,20 @@ RSpec.describe TRMNLP::DrawData do
     expect(draw_data.call).to eq('items' => ['one'])
   end
 
+  context 'when the transform fails on one device' do
+    before do
+      allow(assembler).to receive(:call) do |device:, &on_failure|
+        on_failure.call('KeyError: nope') if device['model'] == 'og_png'
+        {}
+      end
+    end
+
+    it 'keeps the error with that device, whatever ran after it' do
+      errors = %w[og_png v2].map { draw_data.transform_error(device: { 'model' => it }) }
+      expect(errors).to eq(['KeyError: nope', nil])
+    end
+  end
+
   it 'raises what the run raised' do
     allow(assembler).to receive(:call).and_raise(TRMNLP::RenderError, 'no data')
     expect { draw_data.call }.to raise_error(TRMNLP::RenderError, 'no data')

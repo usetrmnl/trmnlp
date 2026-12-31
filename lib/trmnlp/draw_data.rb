@@ -22,9 +22,20 @@ module TRMNLP
       end
     end
 
-    def call(device: {})
-      run = @runs.compute_if_absent(device) { Concurrent::Delay.new { __getobj__.call(device:) } }
-      run.value!.deep_dup
+    def call(device: {}) = run(device).first.deep_dup
+
+    def transform_error(device: {}) = run(device).last
+
+    private
+
+    def run(device)
+      @runs.compute_if_absent(device) do
+        Concurrent::Delay.new do
+          error = nil
+          data = __getobj__.call(device:) { error = it }
+          [data, error]
+        end
+      end.value!
     end
   end
 end
