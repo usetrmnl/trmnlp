@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require 'spec_helper'
+require 'chunky_png'
 require 'rack/test'
 require 'net/http'
 require 'trmnlp/testing/asset_cache'
@@ -269,6 +270,13 @@ RSpec.describe TRMNLP::App do
     it 'shows the screen at its CSS size, the size of the preview frame' do
       width = 'return document.querySelector(".screen").getBoundingClientRect().width'
       expect(in_browser(preview(table)) { it.execute_script(width) }).to eq(1040)
+    end
+
+    it 'captures the whole screen of a turned device' do
+      described_class.set(:browser_pool, pool)
+      preview(table)
+      get '/render/full.png', device.merge(orientation: 'portrait')
+      expect(ChunkyPNG::Image.from_blob(last_response.body).then { [it.width, it.height] }).to eq([1404, 1872])
     end
 
     context 'when the recipe lays the TRMNL Frame out at half size and draws it at twice the size' do

@@ -138,11 +138,12 @@ $('#actual').onclick = () => setZoom(1);
 $('#fit').onclick = $('#zoom').onclick = () => setZoom(null);
 
 function deviceParams(format) {
-  const { model, palette, width, height, screenClasses, isPortrait } = picker.state;
+  const { model, palette, screenClasses, isPortrait } = picker.state;
   const bits = Math.ceil(Math.log2(palette.grays || 2));
+  // The panel's own size, also when it is turned, as TRMNL gives it to a plugin.
   const params = new URLSearchParams({
-    width,
-    height,
+    width: model.width,
+    height: model.height,
     model: model.name,
     orientation: isPortrait ? 'portrait' : 'landscape',
     bit_depth: bits,
@@ -150,9 +151,6 @@ function deviceParams(format) {
   });
   for (const id of ['theme', 'scale', 'text_scale']) if ($('#' + id).value) params.set(id, $('#' + id).value);
   if (format === 'png') {
-    // Capture the complete native raster, then fit it into the same canvas as HTML.
-    params.set('width', isPortrait ? model.height : model.width);
-    params.set('height', isPortrait ? model.width : model.height);
     params.set('color_depth', bits);
     if (palette.id) params.set('palette', palette.id);
   }

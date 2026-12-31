@@ -19,8 +19,9 @@ RSpec.describe 'Preview workspace' do
       set :config, {}
 
       get '/api/models' do
-        %w[v2 mini].map do |name|
-          { name:, label: name.capitalize, width: 800, height: 480, scale_factor: 1, palette_ids: [name] }
+        { 'v2' => 1, 'mini' => 2 }.map do |name, scale_factor|
+          { name:, label: name.capitalize, width: 800 * scale_factor, height: 480 * scale_factor, scale_factor:,
+            palette_ids: [name] }
         end.to_json
       end
 
@@ -222,6 +223,17 @@ RSpec.describe 'Preview workspace' do
     @page.find('#picker .display-select', match: :first).click
     @page.find('[role=option]', text: 'Mini').click
     expect(@page).to have_css('#picker .display-select', text: 'Four grays')
+  end
+
+  it "gives the plugin the panel's own size in HTML and PNG, also in portrait, as TRMNL does" do
+    @page.find('#device').click
+    @page.find('#picker .display-select', match: :first).click
+    @page.find('[role=option]', text: 'Mini').click
+    @page.find('[data-orientation-toggle]').click
+    @page.find('#display .close').click
+    @page.find('#compare').click
+    addresses = @page.all('#canvas iframe, #canvas img', count: 2).map { URI(it[:src]).query }
+    expect(addresses).to all(include('width=1600&height=960', 'orientation=portrait'))
   end
 
   it 'resets orientation and theme together' do

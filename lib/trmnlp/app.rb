@@ -277,7 +277,9 @@ module TRMNLP
 
     # Request-scoped (width, height, depth, palette), so built here and not on the Context every command shares.
     def render_png(html, params)
-      ScreenGenerator.new(html, screenshot: @screenshot, width: params[:width]&.to_i, height: params[:height]&.to_i,
+      size = [params[:width]&.to_i, params[:height]&.to_i]
+      width, height = params[:orientation] == 'portrait' ? size.reverse : size
+      ScreenGenerator.new(html, screenshot: @screenshot, width:, height:,
                                 color_depth: params[:color_depth]&.to_i, palette_id: params[:palette]).process
     end
   end
