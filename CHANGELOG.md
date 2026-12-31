@@ -11,6 +11,7 @@
 - `trmnlp serve` opens the workspace in place of the old preview, at the same addresses: `/`, `/full` and the other layouts. It also shows a failed transform's error, the payload size and the OAuth connection, and **Custom fields** edits every field, adds one and removes one that `settings.yml` does not declare. `PATCH /api/config` replaces `POST`.
 - The preview shows the whole PNG of a scaled device such as the TRMNL X (#376), and `trmnl.device.width` and `height` are the panel's own size in HTML and PNG, also in portrait, as on TRMNL.
 - `trmnlp` accepts a `custom_fields:` line with nothing after it in `.trmnlp.yml`. Before, it stopped with `undefined method 'transform_values' for nil`.
+- Saving a custom field in the preview keeps the comments and layout of the rest of `.trmnlp.yml`. Before, it rewrote the whole file and deleted every comment in it. A file it cannot edit in place, such as one written as a single `{...}`, is still rewritten in full.
 
 ## 0.35.7
 

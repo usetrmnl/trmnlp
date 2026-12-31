@@ -580,6 +580,168 @@ RSpec.describe TRMNLP::App do
       expect(YAML.safe_load_file(config_file)['time_zone']).to eq('America/New_York')
     end
 
+    context 'with a file the user wrote by hand' do
+      let(:handwritten) do
+        <<~YAML
+          # my plugin
+          time_zone: 'UTC' # for the tests
+
+          custom_fields: # shown in the preview
+            # the dog 🐶
+            name:   "Bluey"   # or Bingo
+            bio: | # two lines
+              Six years old
+
+              Lives in Brisbane
+
+            # all the games
+            games: # favorites
+              - keepy uppy
+              - "shadowlands"
+            token: '{{ env.TOKEN }}'
+            # age: 6
+
+          # watched files
+          watch: [src]
+        YAML
+      end
+
+      before { context.paths.trmnlp_config.binwrite(handwritten) }
+
+      def save_fields(fields)
+        patch_config({ custom_fields: fields }.to_json)
+        File.binread(config_file).force_encoding('UTF-8')
+      end
+
+      it 'changes only the value of a changed field' do
+        expect(save_fields(name: 'Bingo # 2')).to eq(handwritten.sub('"Bluey"', "'Bingo # 2'"))
+      end
+
+      it 'adds a new field after the last one' do
+        expect(save_fields(age: 6)).to eq(handwritten.sub("TOKEN }}'\n", "TOKEN }}'\n  age: 6\n"))
+      end
+
+      it 'removes only the lines of a removed field' do
+        expect(save_fields(bio: nil)).to eq(handwritten.sub(/  bio:.*Brisbane\n/m, ''))
+      end
+
+      it 'keeps the comments beside a list it changes' do
+        expect(save_fields(games: %w[chess go]))
+          .to eq(handwritten.sub(/- keepy.*lands"/m, "- chess\n    - go"))
+      end
+
+      it 'keeps the comment beside text of several lines' do
+        expect(save_fields(bio: "Seven\n\nyears"))
+          .to eq(handwritten.sub('bio: |', 'bio: |-').sub(/Six.*Brisbane/m, "Seven\n\n    years"))
+      end
+
+      it 'keeps the comment beside a one-line value that becomes several lines' do
+        expect(save_fields(name: "Bluey\nBingo"))
+          .to eq(handwritten.sub(/name:.*/, "name:   |-   # or Bingo\n    Bluey\n    Bingo"))
+      end
+
+      it 'keeps the comments when it saves text that ends in empty lines' do
+        expect(save_fields(bio: "Seven\n\n"))
+          .to eq(handwritten.sub('bio: |', 'bio: "Seven\\n\\n"').sub(/\n    Six.*Brisbane/m, ''))
+      end
+
+      it 'keeps a long value on one line' do
+        expect(save_fields(name: 'dog ' * 50)).to include("name:   '#{'dog ' * 50}'   # or Bingo")
+      end
+
+      it 'keeps the comments when it removes the last field' do
+        expect(save_fields(name: nil, bio: nil, games: nil, token: nil)).to eq(<<~YAML)
+          # my plugin
+          time_zone: 'UTC' # for the tests
+
+          custom_fields: {} # shown in the preview
+            # the dog 🐶
+
+            # all the games
+            # age: 6
+
+          # watched files
+          watch: [src]
+        YAML
+      end
+
+      it 'does not write the file when no value changes' do
+        expect(save_fields(name: 'Bluey')).to eq(handwritten)
+      end
+
+      it 'keeps Windows line endings' do
+        windows = handwritten.gsub("\n", "\r\n")
+        context.paths.trmnlp_config.binwrite(windows)
+
+        expect(save_fields(age: 6)).to eq(windows.sub("TOKEN }}'\r\n", "TOKEN }}'\r\n  age: 6\r\n"))
+      end
+    end
+
+    {
+      'without custom_fields' => ["# mine\nwatch: [src]", "# mine\nwatch: [src]\ncustom_fields:\n  age: 6\n"],
+      'with only a comment' => ["# mine\n", "# mine\ncustom_fields:\n  age: 6\n"],
+      'with only ---' => ["---\n", "---\ncustom_fields:\n  age: 6\n"],
+      'with an empty custom_fields' => ["custom_fields: # mine\nwatch: [src]\n",
+                                        "custom_fields: # mine\n  age: 6\nwatch: [src]\n"],
+      'with custom_fields on one line' => ["custom_fields: {name: Bluey} # mine\n",
+                                           "custom_fields: # mine\n  name: Bluey\n  age: 6\n"],
+      'with a commented-out item in its last list' => [
+        "custom_fields:\n  games:\n    - chess\n    # - go\n  # end\n",
+        "custom_fields:\n  games:\n    - chess\n    # - go\n  age: 6\n  # end\n"
+      ],
+      'with empty lines kept at the end of its last field' => [
+        "# mine\ncustom_fields:\n  bio: |+\n    Six\n\nwatch: [src]\n",
+        "# mine\ncustom_fields:\n  bio: |+\n    Six\n\n  age: 6\nwatch: [src]\n"
+      ],
+      'with a line end that only YAML counts' => ["# mine\u2028custom_fields: {}\n", "---\ncustom_fields:\n  age: 6\n"],
+      'in a shape that cannot be edited in place' => ["{custom_fields: {name: Bluey}} # mine\n",
+                                                      "---\ncustom_fields:\n  name: Bluey\n  age: 6\n"]
+    }.each do |shape, (before, after)|
+      it "saves a field to a file #{shape}" do
+        context.paths.trmnlp_config.write(before)
+        patch_config({ custom_fields: { age: 6 } }.to_json)
+
+        expect(File.read(config_file)).to eq(after)
+      end
+    end
+
+    it 'keeps the comments of a new plugin when it saves text that ends in empty lines' do
+      template = File.read(File.join(__dir__, '../../../templates/init/.trmnlp.yml'))
+      context.paths.trmnlp_config.write(template)
+      patch_config({ custom_fields: { bio: "Six\nSeven\n\n" } }.to_json)
+
+      expect(File.read(config_file))
+        .to eq(template.sub('custom_fields: {}', "custom_fields:\n  bio: \"Six\\nSeven\\n\\n\""))
+    end
+
+    it 'keeps the comments when an item of a list ends in empty lines' do
+      context.paths.trmnlp_config.write("# mine\ncustom_fields:\n  bio: Six\n")
+      patch_config({ custom_fields: { bio: ["Six\nSeven\n\n"] } }.to_json)
+
+      expect(File.read(config_file)).to eq("# mine\ncustom_fields:\n  bio: [\"Six\\nSeven\\n\\n\"]\n")
+    end
+
+    it 'keeps the comments of a file without a newline at its end' do
+      context.paths.trmnlp_config.write("# mine\ncustom_fields:\n  age: 6")
+      patch_config({ custom_fields: { bio: "Six\nSeven\n" } }.to_json)
+
+      expect(File.read(config_file)).to eq("# mine\ncustom_fields:\n  age: 6\n  bio: |\n    Six\n    Seven\n")
+    end
+
+    it 'keeps the comments when text that starts with empty lines replaces a list' do
+      context.paths.trmnlp_config.write("# mine\ncustom_fields:\n  bio:\n    - Six\n  age: 6\n")
+      patch_config({ custom_fields: { bio: "\n\nSix" } }.to_json)
+
+      expect(File.read(config_file)).to start_with("# mine\n")
+    end
+
+    it 'leaves a file that is not valid YAML as it was' do
+      context.paths.trmnlp_config.write("custom_fields: [\n")
+      patch_config({ custom_fields: { age: 6 } }.to_json)
+
+      expect([last_response.status, File.read(config_file)]).to eq([500, "custom_fields: [\n"])
+    end
+
     it 're-polls so the new values reach polling URLs and headers' do
       patch_config({ custom_fields: {} }.to_json)
 
