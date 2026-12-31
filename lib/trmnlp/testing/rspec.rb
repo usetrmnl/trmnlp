@@ -8,6 +8,7 @@ require 'capybara/rspec/matchers' # after rspec/expectations, or its matchers lo
 require_relative '../../trmnlp'
 require_relative '../browser_pool'
 require_relative '../firefox_driver'
+require_relative '../page_problems'
 require_relative 'asset_cache'
 require_relative 'browser'
 require_relative 'certificate_authority'
@@ -21,10 +22,6 @@ require_relative 'snapshot'
 module TRMNLP
   module Testing
     PLUGIN_DIR_ENV_KEY = 'TRMNLP_PLUGIN_DIR'
-    # What a page draws when its data or one of its templates is missing.
-    LEAKED_TEXT_PATTERN = Regexp.union(/Missing template|Liquid (?:syntax )?error|Large payload received/,
-                                       /\bundefined\b|\bNaN\b|\bnull\b|\[object Object\]|\{\{|\{%/)
-
     def self.plugin_dir = ENV.fetch(PLUGIN_DIR_ENV_KEY, Dir.pwd)
 
     def self.authority
@@ -72,9 +69,9 @@ RSpec::Matchers.define :stay_within_serverless_limits do
 end
 
 RSpec::Matchers.define :have_no_leaked_text do
-  match { |screen| screen.text.scan(TRMNLP::Testing::LEAKED_TEXT_PATTERN).empty? }
+  match { |screen| screen.text.scan(TRMNLP::PageProblems::LEAKED_TEXT_PATTERN).empty? }
   failure_message do |screen|
-    leaked = screen.text.scan(TRMNLP::Testing::LEAKED_TEXT_PATTERN).uniq
+    leaked = screen.text.scan(TRMNLP::PageProblems::LEAKED_TEXT_PATTERN).uniq
     "expected no leaked values on #{screen.inspect}, but it shows: #{leaked.join(', ')}"
   end
 end

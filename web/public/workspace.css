@@ -278,6 +278,39 @@ figure:hover figcaption {
   background: #2a1d1c;
   color: #ffb49f;
 }
+figcaption {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+#problems[hidden] {
+  display: none;
+}
+.problem .frame {
+  outline: 2px solid #ff694a;
+}
+.problem figcaption,
+#problems {
+  color: #ff9279;
+}
+#found {
+  width: min(560px, 96vw);
+}
+#problemList {
+  max-height: 60dvh;
+  overflow: auto;
+}
+#problemList h3:first-child {
+  border: 0;
+  margin-top: 0;
+  padding-top: 0;
+}
+#problemList p {
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  margin: 6px 0;
+}
 #dock {
   position: absolute;
   bottom: 14px;
@@ -590,7 +623,7 @@ select {
 #fieldError {
   color: #ff9279;
 }
-#canvas.grayscale iframe {
+#canvas.grayscale figure:not(.color) iframe {
   filter: grayscale(1);
 }
 #canvas figure:focus-visible {

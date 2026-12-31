@@ -6,7 +6,9 @@ require 'sinatra/base'
 
 require_relative 'context'
 require_relative 'custom_fields_file'
+require_relative 'draw_data'
 require_relative 'errors'
+require_relative 'renderer'
 require_relative 'screen_generator'
 require_relative 'screenshot'
 
@@ -29,8 +31,9 @@ module TRMNLP
 
       @context = settings.context
       @poller = @context.poller
-      @renderer = @context.renderer
-      @user_data_assembler = @context.user_data_assembler
+      @draw_data = DrawData.new(@context.user_data_assembler)
+      @renderer = Renderer.new(config: @context.config, paths: @context.paths, user_data_assembler: @draw_data,
+                               third_party_markup: @context.third_party_markup)
       @transform_pipeline = @context.transform_pipeline
       @watcher = @context.watcher
       @oauth_session = @context.oauth_session
@@ -59,6 +62,9 @@ module TRMNLP
     # The plugin's sandboxed page sends this Origin. Codespaces has only the looser protection, which lets it through.
     before { halt 403 if (request.post? || request.patch?) && request.env['HTTP_ORIGIN'] == 'null' }
 
+    # Only what draws the data: the page also looks for changed files every second, in the middle of a draw.
+    before(%r{/render/.+|/api/status}) { @draw_data.start(params['revision']) }
+
     post('/webhook') { halt_with_json(*@context.webhook_receiver.call(request.body.read, params.to_h)) }
 
     post('/callback') { halt_with_json(*@context.async_callback.call(request.body.read, params['v'])) }
@@ -76,13 +82,14 @@ module TRMNLP
 
     get '/data' do
       content_type :json
-      JSON.pretty_generate(merge_variables)
+      # Always new data, as a webhook post or an edit may have changed it since the draw.
+      JSON.pretty_generate(merge_variables(@context.user_data_assembler))
     end
 
     get '/api/status' do
       # Measured on compact JSON, the way the hosted service sizes merge variables.
-      payload_size = JSON.generate(merge_variables).bytesize
-      halt_with_json(200, payload_size:, transform_error: @transform_pipeline.error)
+      payload_size = JSON.generate(merge_variables(@draw_data)).bytesize
+      halt_with_json(200, payload_size:, transform_error:)
     end
 
     # Live reload uses rack.hijack so the Puma worker thread is released the
@@ -196,7 +203,7 @@ module TRMNLP
       get "/render/#{view}.html" do
         # Its own origin, as on TRMNL: a script in the markup or the polled data cannot read /data or /api/config.
         headers 'content-security-policy' => 'sandbox allow-scripts'
-        html = Screenshot.live_preview(@renderer.render_full_page(view, params))
+        html = Screenshot.live_preview(@renderer.render_full_page(view, params), transform_error:)
         settings.asset_cache.point_overrides_at(html, overrides: @context.config.project.asset_overrides)
       end
 
@@ -222,10 +229,13 @@ module TRMNLP
     # Plain text, because the body can repeat the address, and as HTML a script in it would run.
     def halt_with_text(status_code, body) = halt(status_code, { 'content-type' => 'text/plain' }, body)
 
-    def merge_variables
-      device = @user_data_assembler.device_from_params(params)
-      @context.third_party_markup&.preview_merge_variables(device:) || @user_data_assembler.call(device:)
+    def device = @draw_data.device_from_params(params)
+
+    def merge_variables(source)
+      @context.third_party_markup&.preview_merge_variables(device:) || source.call(device:)
     end
+
+    def transform_error = @draw_data.transform_error(device:)
 
     def save_custom_fields(changes)
       CustomFieldsFile.new(@context.paths.trmnlp_config).save(changes)

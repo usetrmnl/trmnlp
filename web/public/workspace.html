@@ -31,8 +31,8 @@
           title="Compare HTML and PNG for the selected layout"
           aria-label="Compare HTML and PNG"
         >
-          <i data-icon="vertical"></i>
-        </button>
+          <i data-icon="vertical"></i></button
+        ><button data-mode="devices" title="Show every TRMNL device at the same time">Devices</button>
       </div>
       <button class="control" id="tools">Tools <i data-icon="down"></i></button>
       <button class="control" id="refresh" title="Render again (R)" aria-label="Render again">
@@ -70,7 +70,8 @@
       <section id="viewport" aria-label="Device previews"><div id="canvas"></div></section>
       <div id="dock">
         <button class="control" id="variables"><i data-icon="variables"></i>Variables</button
-        ><button class="control" id="fields"><i data-icon="settings"></i>Custom fields</button>
+        ><button class="control" id="fields"><i data-icon="settings"></i>Custom fields</button
+        ><button class="control" id="problems" hidden><i data-icon="warning"></i><span></span></button>
       </div>
     </main>
     <footer>
@@ -127,6 +128,10 @@
         <p id="fieldError" role="alert"></p>
         <button class="primary">Apply &amp; reload</button>
       </form>
+    </dialog>
+    <dialog id="found">
+      <h2>Problems</h2>
+      <div id="problemList"></div>
     </dialog>
     <dialog id="data">
       <h2>Variables</h2>

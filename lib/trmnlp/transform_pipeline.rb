@@ -27,11 +27,13 @@ module TRMNLP
       @transform_state = TransformState.new(paths:, reporter:)
     end
 
+    # Yields the error of a failed run. #error is that of the last run to end, which may be another device's.
     def call(data)
       transform_path, inferred_language = paths.transform_file
-      return succeed(data) unless transform_path && client
-
-      run(transform_path, inferred_language, data)
+      output, error = transform_path && client ? run(transform_path, inferred_language, data) : [data, nil]
+      @error = error
+      yield error if error && block_given?
+      output
     end
 
     def configured? = !paths.transform_file.first.nil? && !client.nil?
@@ -51,6 +53,7 @@ module TRMNLP
 
     def client = @client ||= @given_client || TransformClient.from_config(config.project)
 
+    # The output and the error, if any.
     def run(path, inferred_language, data)
       language = config.plugin.serverless_language || inferred_language
       result = client.execute(code: path.read, stdin: JSON.generate(data), language:,
@@ -61,12 +64,6 @@ module TRMNLP
       parse_output(result.output, data)
     end
 
-    # Clears the error only now: the preview runs the transform for each layout at the same time.
-    def succeed(output)
-      @error = nil
-      output
-    end
-
     # The transform's return value travels separately, so stdout holds only what it printed.
     def report_printed_output(result)
       { 'stdout' => result.stdout, 'stderr' => result.stderr }.each do |stream, text|
@@ -75,9 +72,8 @@ module TRMNLP
     end
 
     def record_failure(result, fallback)
-      @error = result.error || "transform exited #{result.exit_code}: #{result.stderr.strip}"
       reporter.info("transform failed: #{result.error || "exited #{result.exit_code}"}")
-      last_good_output(fallback)
+      [last_good_output(fallback), result.error || "transform exited #{result.exit_code}: #{result.stderr.strip}"]
     end
 
     # TRMNL keeps the last good screen when a transform fails.
@@ -88,18 +84,18 @@ module TRMNLP
       return reject_non_object_output unless transformed.is_a?(Hash)
 
       transform_state.extract!(transformed, fetch_failed: config.plugin.polling? && paths.fetch_failed_marker.exist?)
-      succeed(store_output(without_previous_merge_variables(transformed)))
+      [store_output(without_previous_merge_variables(transformed)), nil]
     rescue JSON::ParserError => e
-      @error = "transform produced non-JSON output: #{e.message}"
-      reporter.info(@error)
-      last_good_output(fallback)
+      error = "transform produced non-JSON output: #{e.message}"
+      reporter.info(error)
+      [last_good_output(fallback), error]
     end
 
     # TRMNL renders nothing from an array or a scalar, and refuses one from a webhook post.
     def reject_non_object_output
-      @error = 'Transform output must be a JSON object'
-      reporter.info(@error)
-      {}
+      error = 'Transform output must be a JSON object'
+      reporter.info(error)
+      [{}, error]
     end
 
     def store_output(output)

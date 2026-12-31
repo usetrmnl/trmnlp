@@ -27,10 +27,14 @@ module TRMNLP
     # then piped through the transform. The assembled trmnl namespace
     # (overrides included) is re-applied after the transform so it
     # survives even when the transform doesn't pass it through.
+    # Yields the error of the transform behind this data, if it failed.
     def call(device: {})
       merged = assemble(base_trmnl_data(device:), source_data)
       runs_transform = config.plugin.transforms_on_render? && transform_pipeline.configured?
-      result = runs_transform ? transform_pipeline.call(transform_input(merged)) : merged.except('trmnl')
+      # A webhook post ran the transform when it arrived.
+      error = transform_pipeline.error unless runs_transform
+      result = runs_transform ? transform_pipeline.call(transform_input(merged)) { error = it } : merged.except('trmnl')
+      yield error if error && block_given?
       # The markup renders the state this run's transform kept, as on TRMNL.
       result['trmnl'] = merged['trmnl'].merge('state' => transform_state.read)
       result
