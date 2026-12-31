@@ -75,11 +75,21 @@ RSpec.describe TRMNLP::ThirdPartyMarkup do
       expect(outbound_request).to have_received(:call).twice
     end
 
-    it 'answers the merge variables of a new refresh, for the preview page' do
-      third_party_markup.call(device: {})
-
+    it 'answers the merge variables the views are drawn with, for the preview page' do
       expect(third_party_markup.preview_merge_variables(device: {})).to eq('temp' => 12)
-      expect(outbound_request).to have_received(:call).twice
+    end
+
+    it 'asks the plugin once when the preview draws its views at the same time' do
+      plugin_reply = reply(200, JSON.generate(answer))
+      calls = 0
+      allow(outbound_request).to receive(:call) do
+        calls += 1
+        sleep 0.05
+        plugin_reply
+      end
+      Array.new(4) { Thread.new { third_party_markup.call(device: {}) } }.each(&:join)
+
+      expect(calls).to eq(1)
     end
 
     it 'answers why the plugin could not be asked, for the preview page' do

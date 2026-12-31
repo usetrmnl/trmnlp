@@ -155,118 +155,58 @@ RSpec.describe TRMNLP::App do
     end
   end
 
-  describe 'GET /' do
-    it 'redirects to /full' do
-      get '/'
+  describe 'the preview page' do
+    %w[/ /full /half_horizontal /half_vertical /quadrant].each do |path|
+      it "opens the workspace at #{path}" do
+        get path
 
-      expect(last_response.status).to eq(302)
-      expect(last_response.headers['Location']).to eq('http://example.org/full')
-    end
-  end
-
-  describe 'GET /:view' do
-    it 'renders an index page for every screen view' do
-      views = %w[full half_horizontal half_vertical quadrant]
-      statuses = views.to_h do |view|
-        get "/#{view}"
-        [view, last_response.status]
+        expect(last_response.body).to include('src="workspace.js"')
       end
-
-      expect(statuses).to eq(views.to_h { |view| [view, 200] })
-    end
-
-    it 'renders the TRMNL preview chrome' do
-      get '/full'
-
-      expect(last_response.body).to include('TRMNL Preview')
-    end
-
-    it 'shows the merge-variable payload size' do
-      get '/full'
-
-      expect(last_response.body).to match(/Payload: \d/)
-    end
-
-    it 'HTML-escapes the transform error to prevent script injection' do
-      allow(context.transform_pipeline).to receive(:error).and_return('<script>alert(1)</script>')
-
-      get '/full'
-
-      expect(last_response.body).to include('&lt;script&gt;alert(1)&lt;/script&gt;')
     end
   end
 
-  describe 'GET /:view for a third-party plugin' do
+  describe 'GET /data for a third-party plugin' do
     let(:third_party_markup) do
-      instance_double(TRMNLP::ThirdPartyMarkup, preview_merge_variables: { 'team' => 'Porto' })
+      instance_double(TRMNLP::ThirdPartyMarkup, preview_merge_variables: { 'team' => 'Porto' }, refresh: nil)
     end
 
     before { allow(context).to receive(:third_party_markup).and_return(third_party_markup) }
 
-    it 'shows the merge variables the plugin answered with on this page load' do
+    it 'returns the merge variables the plugin answered with' do
+      get '/data'
+
+      expect(JSON.parse(last_response.body)).to eq('team' => 'Porto')
+    end
+
+    it 'asks the plugin again on a page load' do
       get '/full'
 
-      expect(last_response.body).to include('&quot;team&quot;: &quot;Porto&quot;')
+      expect(third_party_markup).to have_received(:refresh)
+    end
+
+    it 'asks the plugin again on a poll' do
+      get '/poll'
+
+      expect(third_party_markup).to have_received(:refresh)
     end
   end
 
-  describe 'GET /:view oauth banner' do
-    it 'invites connection when configured but not connected' do
-      allow(context.oauth_session).to receive_messages(configured?: true, connected?: false)
-
-      get '/full'
-
-      expect(last_response.body).to include('/oauth/connect')
+  describe 'GET /api/status' do
+    def status
+      get '/api/status'
+      JSON.parse(last_response.body)
     end
 
-    it 'offers disconnect when connected' do
-      allow(context.oauth_session).to receive_messages(configured?: true, connected?: true)
-
-      get '/full'
-
-      expect(last_response.body).to include('/oauth/disconnect')
-    end
-
-    it 'shows no oauth banner when unconfigured' do
-      allow(context.oauth_session).to receive(:configured?).and_return(false)
-
-      get '/full'
-
-      expect(last_response.body).not_to include('/oauth/connect')
-    end
-
-    it 'links to the issue tracker for bug reports' do
-      allow(context.oauth_session).to receive_messages(configured?: true, connected?: false)
-
-      get '/full'
-
-      expect(last_response.body).to include('github.com/usetrmnl/trmnlp/issues')
-    end
-  end
-
-  describe 'GET /:view payload-size badge (#67)' do
-    it 'marks a payload under 75 KB green' do
+    it 'measures the payload as compact JSON, as TRMNL does' do
       allow(context.user_data_assembler).to receive(:call).and_return({ 'k' => 'small' })
 
-      get '/full'
-
-      expect(last_response.body).to include('payload-size payload-size--ok')
+      expect(status['payload_size']).to eq('{"k":"small"}'.bytesize)
     end
 
-    it 'marks a payload between 75 and 100 KB yellow' do
-      allow(context.user_data_assembler).to receive(:call).and_return({ 'k' => 'a' * 90_000 })
+    it 'reports a failed transform' do
+      allow(context.transform_pipeline).to receive(:error).and_return('KeyError: nope')
 
-      get '/full'
-
-      expect(last_response.body).to include('payload-size payload-size--warn')
-    end
-
-    it 'marks a payload at or above 100 KB red' do
-      allow(context.user_data_assembler).to receive(:call).and_return({ 'k' => 'a' * 110_000 })
-
-      get '/full'
-
-      expect(last_response.body).to include('payload-size payload-size--over')
+      expect(status['transform_error']).to eq('KeyError: nope')
     end
   end
 
@@ -501,6 +441,20 @@ RSpec.describe TRMNLP::App do
       expect(JSON.parse(last_response.body)['plugin_id']).to eq(63_345)
     end
 
+    it 'says whether an OAuth account can be connected and is connected' do
+      allow(context.oauth_session).to receive_messages(configured?: true, connected?: false)
+
+      get '/api/config'
+
+      expect(JSON.parse(last_response.body)['oauth']).to eq('configured' => true, 'connected' => false)
+    end
+
+    it 'says when live reload is off' do
+      get '/api/config'
+
+      expect(JSON.parse(last_response.body)['live_render']).to be(false)
+    end
+
     it 'returns the custom field values from .trmnlp.yml' do
       get '/api/config'
 
@@ -523,7 +477,7 @@ RSpec.describe TRMNLP::App do
     end
   end
 
-  describe 'POST /api/config' do
+  describe 'PATCH /api/config' do
     let(:tmp_root) { Dir.mktmpdir }
     let(:config_file) { File.join(tmp_root, '.trmnlp.yml') }
     let(:initial_config) do
@@ -539,31 +493,26 @@ RSpec.describe TRMNLP::App do
 
     after { FileUtils.remove_entry(tmp_root) }
 
-    def post_config(payload)
-      post '/api/config', payload, { 'CONTENT_TYPE' => 'application/json' }
+    def patch_config(payload)
+      patch '/api/config', payload, { 'CONTENT_TYPE' => 'application/json' }
     end
 
-    context 'when the workspace sends PATCH /api/config' do
-      let(:app) { Class.new(described_class) { set :protection, true } }
-      let(:changes) { { custom_fields: { counts: 'false' } }.to_json }
+    it 'merges edits with the current file without stringifying unrelated values' do
+      File.write(config_file, YAML.dump('custom_fields' => { 'limit' => 3 }))
 
-      it 'merges edits with the current file without stringifying unrelated values' do
-        File.write(config_file, YAML.dump('custom_fields' => { 'limit' => 3 }))
+      patch_config({ custom_fields: { counts: 'false' } }.to_json)
 
-        patch '/api/config', changes, { 'CONTENT_TYPE' => 'application/json' }
+      expect(YAML.safe_load_file(config_file)['custom_fields']).to eq('limit' => 3, 'counts' => 'false')
+    end
 
-        expect(YAML.safe_load_file(config_file)['custom_fields']).to eq('limit' => 3, 'counts' => 'false')
-      end
+    it 'removes a field sent as null' do
+      patch_config({ custom_fields: { character_name: nil } }.to_json)
 
-      it 'refuses changes from sandboxed plugin pages' do
-        patch '/api/config', changes, { 'CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => 'null' }
-
-        expect(last_response.status).to eq(403)
-      end
+      expect(YAML.safe_load_file(config_file)['custom_fields']).to eq({})
     end
 
     it 'saves the custom fields to .trmnlp.yml and reports them back stringified' do
-      post_config({ custom_fields: { character_name: 'Bingo', character_age: 6 } }.to_json)
+      patch_config({ custom_fields: { character_name: 'Bingo', character_age: 6 } }.to_json)
 
       expect(last_response.status).to eq(200)
       body = JSON.parse(last_response.body)
@@ -575,8 +524,8 @@ RSpec.describe TRMNLP::App do
 
     context 'when another website sends the request' do
       before do
-        post '/api/config', { custom_fields: { character_name: 'Bingo' } }.to_json,
-             { 'CONTENT_TYPE' => 'text/plain', 'HTTP_ORIGIN' => 'https://evil.test' }
+        patch '/api/config', { custom_fields: { character_name: 'Bingo' } }.to_json,
+              { 'CONTENT_TYPE' => 'text/plain', 'HTTP_ORIGIN' => 'https://evil.test' }
       end
 
       it 'refuses it' do
@@ -593,61 +542,61 @@ RSpec.describe TRMNLP::App do
       let(:app) { Class.new(described_class) { set :protection, true } }
 
       it 'refuses it' do
-        post '/api/config', { custom_fields: {} }.to_json, { 'CONTENT_TYPE' => 'text/plain', 'HTTP_ORIGIN' => 'null' }
+        patch '/api/config', { custom_fields: {} }.to_json, { 'CONTENT_TYPE' => 'text/plain', 'HTTP_ORIGIN' => 'null' }
 
         expect(last_response.status).to eq(403)
       end
     end
 
     it 'accepts a request from the preview page itself' do
-      post '/api/config', { custom_fields: {} }.to_json,
-           { 'CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => 'http://example.org' }
+      patch '/api/config', { custom_fields: {} }.to_json,
+            { 'CONTENT_TYPE' => 'application/json', 'HTTP_ORIGIN' => 'http://example.org' }
 
       expect(last_response.status).to eq(200)
     end
 
     it 'preserves unrelated keys in .trmnlp.yml' do
-      post_config({ custom_fields: { character_name: 'Bingo' } }.to_json)
+      patch_config({ custom_fields: { character_name: 'Bingo' } }.to_json)
 
       expect(YAML.safe_load_file(config_file)['time_zone']).to eq('America/New_York')
     end
 
     it 're-polls so the new values reach polling URLs and headers' do
-      post_config({ custom_fields: {} }.to_json)
+      patch_config({ custom_fields: {} }.to_json)
 
       expect(context.poller).to have_received(:poll_data).at_least(:twice)
     end
 
     it 'rejects a body that is not valid JSON' do
-      post_config('{nope')
+      patch_config('{nope')
 
       expect(last_response.status).to eq(400)
       expect(JSON.parse(last_response.body)['error']).to include('not valid JSON')
     end
 
     it 'rejects a body that is not a JSON object' do
-      post_config('[1, 2, 3]')
+      patch_config('[1, 2, 3]')
 
       expect(last_response.status).to eq(400)
       expect(JSON.parse(last_response.body)['error']).to include('must be a JSON object')
     end
 
     it 'rejects custom_fields that is not a JSON object' do
-      post_config({ custom_fields: 'nope' }.to_json)
+      patch_config({ custom_fields: 'nope' }.to_json)
 
       expect(last_response.status).to eq(400)
       expect(JSON.parse(last_response.body)['error']).to include('custom_fields must be a JSON object')
     end
 
     it 'rejects blank field names' do
-      post_config({ custom_fields: { '  ' => 'value' } }.to_json)
+      patch_config({ custom_fields: { '  ' => 'value' } }.to_json)
 
       expect(last_response.status).to eq(400)
       expect(JSON.parse(last_response.body)['error']).to include('cannot be blank')
     end
 
     it 'leaves .trmnlp.yml untouched when validation fails' do
-      post_config({ custom_fields: 'nope' }.to_json)
+      patch_config({ custom_fields: 'nope' }.to_json)
 
       expect(YAML.safe_load_file(config_file)).to eq(initial_config)
     end
@@ -655,7 +604,7 @@ RSpec.describe TRMNLP::App do
     it 'reports unexpected failures as a 500 error' do
       allow(context.config.project).to receive(:reload!).and_raise(TRMNLP::InvalidConfig, 'boom')
 
-      post_config({ custom_fields: {} }.to_json)
+      patch_config({ custom_fields: {} }.to_json)
 
       expect(last_response.status).to eq(500)
       expect(JSON.parse(last_response.body)['error']).to eq('boom')

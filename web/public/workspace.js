@@ -13,7 +13,6 @@ const paths = {
   settings: 'M3 7h6m4 0h8M3 17h10m4 0h4M9 4h4v6H9zM13 14h4v6h-4z',
   variables: 'M9 3H8Q6 3 6 6v3q0 3-3 3 3 0 3 3v3q0 3 3 3M15 3q3 0 3 3v3q0 3 3 3-3 0-3 3v3q0 3-3 3',
   close: 'M6 6l12 12M18 6L6 18',
-  back: 'M20 12H4m7-7-7 7 7 7',
   rotate: 'M3 10a9 9 0 0 1 16-4l2 3M21 4v5h-5M21 14a9 9 0 0 1-16 4l-2-3M3 20v-5h5',
   sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
   pause: 'M7 4v16M17 4v16',
@@ -72,14 +71,16 @@ const viewport = $('#viewport'),
   canvas = $('#canvas'),
   all = $('#all');
 let picker,
-  view = 'quadrant',
+  view = layouts.find((key) => location.pathname === '/' + key) || 'quadrant',
   mode = 'html',
   zoom = null,
   ratio = 1,
   fitRatio = 1,
   tiles = [],
   paused = false,
-  connected = false;
+  connected = false,
+  liveRender = true;
+if (location.pathname === '/' + view) all.checked = false;
 function status(message) {
   $('#status').textContent = message;
   $('#status').classList.toggle('ok', message === 'Ready');
@@ -177,6 +178,18 @@ function selectView(key) {
     render();
   }
 }
+// TRMNL refuses merge variables of 100 KB or more.
+const PAYLOAD_LIMIT = 100 * 1024;
+async function pluginStatus() {
+  const id = revision;
+  const { payload_size: size, transform_error: error } = await json('/api/status?' + deviceParams('html'));
+  if (id !== revision) return;
+  $('#payload').textContent = 'Payload: ' + (size < 1024 ? size + ' bytes' : (size / 1024).toFixed(1) + ' KB');
+  $('#payload').className = size >= PAYLOAD_LIMIT ? 'over' : size >= 0.75 * PAYLOAD_LIMIT ? 'warn' : 'ok';
+  $('#transformError').textContent = error;
+  $('#transformError').hidden = !error;
+  return error && 'Transform failed';
+}
 let revision = 0;
 function render() {
   if (!picker) return;
@@ -195,8 +208,20 @@ function render() {
   canvas.replaceChildren();
   const formats = mode === 'compare' ? ['html', 'png'] : [mode];
   const keys = all.checked ? layouts : [view];
-  let pending = keys.length * formats.length,
-    failed = 0;
+  let pending = keys.length * formats.length + 1,
+    failed = 0,
+    problem;
+  function done() {
+    if (id !== revision || --pending) return;
+    status(failed ? 'Render failed' : problem || 'Ready');
+    $('#elapsed').textContent = Math.round(performance.now() - started) + ' ms';
+  }
+  pluginStatus()
+    .catch(() => 'Could not load plugin data')
+    .then((message) => {
+      problem = message;
+      done();
+    });
   for (const key of keys)
     for (const format of formats) {
       const node = document.createElement('figure'),
@@ -236,10 +261,7 @@ function render() {
           frame.classList.add('error');
           frame.textContent = 'Render failed. Try refreshing.';
         }
-        if (--pending === 0) {
-          status(failed ? 'Render failed' : 'Ready');
-          $('#elapsed').textContent = Math.round(performance.now() - started) + ' ms';
-        }
+        done();
       }
       media.onload = () => finish(false);
       media.onerror = () => finish(true);
@@ -395,9 +417,11 @@ async function json(path) {
   if (!response.ok) throw Error('Unable to load ' + path.split('?')[0]);
   return response.json();
 }
-const sensitive = /token|secret|password|key|authorization|credential|header|polling_url|oauth/i;
+const secretWords =
+  /(^|_)(tokens?|secrets?|passwords?|authorization|credentials?|oauth|(api|access|private|client|secret|auth)_?keys?)(_|$)|^polling_(url|headers|body)$/i;
+const sensitive = (name) => secretWords.test(name.replace(/([a-z\d])([A-Z])/g, '$1_$2').replaceAll('-', '_'));
 function variableNode(name, value, depth = 0) {
-  if (sensitive.test(name)) value = '••••';
+  if (sensitive(name)) value = '••••';
   const array = Array.isArray(value);
   const entries = value && typeof value === 'object' ? Object.entries(value) : [];
   const size = entries.length;
@@ -473,15 +497,59 @@ $('#data').onclose = () => {
   $('#search').oninput = null;
   $('#json').replaceChildren();
 };
+function textControl(field, current) {
+  const multiline = ['text', 'code'].includes(field.field_type);
+  const input = document.createElement(multiline ? 'textarea' : 'input');
+  if (!multiline) input.type = field.field_type === 'password' || sensitive(field.keyname) ? 'password' : 'text';
+  input.autocomplete = 'off';
+  input.placeholder = field.placeholder || field.description || '';
+  input.value = current;
+  return input;
+}
+function rowButton(name, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.setAttribute('aria-label', name);
+  button.innerHTML = icon('close');
+  button.onclick = action;
+  return button;
+}
+$('#addField').onclick = () => {
+  const row = document.createElement('label');
+  const [key, value] = ['Field name', 'Value of the new field'].map((name) => {
+    const input = document.createElement('input');
+    input.setAttribute('aria-label', name);
+    input.placeholder = name === 'Field name' ? name : 'Value';
+    return input;
+  });
+  row.className = 'extra new';
+  row.append(key, value, rowButton('Remove the new field', () => row.remove()));
+  $('#inputs').append(row);
+  key.focus();
+};
+// Adds the new rows to the changes, or throws what is wrong with them.
+function withNewFields(changes, taken) {
+  const all = new Map(changes);
+  for (const row of $$('#inputs .new')) {
+    const [key, value] = [...row.querySelectorAll('input')].map((input) => input.value);
+    const name = key.trim();
+    if (!name && !value.trim()) continue;
+    if (!name) throw Error('A new field has a value but no name.');
+    if (taken.has(name)) throw Error('Not saved: duplicate field name "' + name + '".');
+    taken.add(name);
+    all.set(name, value);
+  }
+  return Object.fromEntries(all);
+}
 function fieldControl(field, current) {
   if (field.field_type === 'boolean') {
     const toggle = document.createElement('input');
     toggle.type = 'checkbox';
     toggle.setAttribute('role', 'switch');
-    toggle.checked = String(current).toLowerCase() !== 'false';
+    toggle.checked = String(current).toLowerCase() === 'true';
     return toggle;
   }
-  if (field.field_type !== 'select' || !Array.isArray(field.options)) return;
+  if (field.field_type !== 'select' || !Array.isArray(field.options)) return textControl(field, current);
 
   const select = document.createElement('select');
   for (const option of field.options) {
@@ -489,7 +557,7 @@ function fieldControl(field, current) {
     const pair = typeof option === 'object' ? Object.entries(option)[0] : [option, option];
     if (pair) select.add(new Option(...pair));
   }
-  if (!select.options.length) return;
+  if (!select.options.length) return textControl(field, current);
 
   const normalize = (x) => String(x).toLowerCase().replaceAll(' ', '_');
   const selected = [...select.options].find((o) => normalize(o.value) === normalize(current));
@@ -514,13 +582,15 @@ $('#fields').onclick = async () => {
     const config = await json('/api/config');
     const values = config.custom_fields || {};
     const changes = new Map();
-    for (const field of config.plugin_fields) {
+    const declared = config.plugin_fields.map((field) => field.keyname);
+    const undeclared = Object.keys(values).filter((key) => !declared.includes(key));
+    for (const field of [...config.plugin_fields, ...undeclared.map((keyname) => ({ keyname }))]) {
       const key = field.keyname;
-      if (sensitive.test(key)) continue;
-      const control = fieldControl(field, values[key] ?? field.default);
-      if (!control) continue;
+      const control = fieldControl(field, values[key] || (field.default ?? ''));
       const label = document.createElement('label');
-      label.textContent = field.name || key;
+      const name = document.createElement('span');
+      name.textContent = field.name || key;
+      label.append(name);
       const read = () => (control.type === 'checkbox' ? String(control.checked) : control.value);
       const initial = read();
       control.onchange = () => {
@@ -529,27 +599,32 @@ $('#fields').onclick = async () => {
         else changes.set(key, value);
       };
       label.append(control);
+      if (undeclared.includes(key)) {
+        label.className = 'extra';
+        const remove = () => {
+          changes.set(key, null);
+          label.remove();
+        };
+        label.append(rowButton('Remove ' + key, remove));
+      }
       inputs.append(label);
-    }
-    if (!inputs.children.length) {
-      inputs.textContent = 'No selectable fields';
-      return;
     }
     save.disabled = false;
     form.onsubmit = async (e) => {
       e.preventDefault();
       save.disabled = true;
       try {
+        const custom_fields = withNewFields(changes, new Set([...declared, ...undeclared]));
         const r = await fetch('/api/config', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ custom_fields: Object.fromEntries(changes) }),
+          body: JSON.stringify({ custom_fields }),
         });
-        if (!r.ok) throw Error();
+        if (!r.ok) throw Error((await r.json()).error);
         $('#editor').close();
         render();
-      } catch {
-        $('#fieldError').textContent = 'Could not apply changes. Check the local server.';
+      } catch (error) {
+        $('#fieldError').textContent = error.message;
       } finally {
         save.disabled = false;
       }
@@ -558,8 +633,50 @@ $('#fields').onclick = async () => {
     $('#fieldError').textContent = 'Unable to load fields';
   }
 };
+// The file watcher cannot see an override served by another URL, such as a bundler's dev server.
+async function watchOverrides() {
+  let bodies = new Map(),
+    seen;
+  for (;;) {
+    const names = await json('/overrides').catch(() => []);
+    if (seen !== revision) bodies = new Map();
+    seen = revision;
+    for (const name of names) {
+      const body = await fetch(name, { cache: 'no-store' }).then((r) => r.text()).catch(() => null);
+      if (!paused && bodies.has(name) && bodies.get(name) !== body) {
+        render();
+        break;
+      }
+      bodies.set(name, body);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+  }
+}
+function connectLiveReload() {
+  const events = new EventSource('/live_reload');
+  events.onopen = () => {
+    connected = true;
+    liveStatus();
+  };
+  events.onerror = () => {
+    connected = false;
+    liveStatus();
+  };
+  events.onmessage = (e) => {
+    if (!paused && JSON.parse(e.data).type === 'reload') render();
+  };
+}
+function showOauth({ configured, connected: account } = {}) {
+  if (!configured) return;
+  $('#oauth span').textContent = account
+    ? 'OAuth account connected (beta).'
+    : "Connect an account to authorize this plugin's OAuth requests (beta).";
+  $('#oauth .control').textContent = account ? 'Disconnect' : 'Connect account';
+  $('#oauth .control').href = account ? '/oauth/disconnect' : '/oauth/connect';
+  $('#oauth').hidden = false;
+}
 function liveStatus() {
-  $('#live').textContent = paused ? 'Paused' : connected ? 'Live reload' : 'Reconnecting';
+  $('#live').textContent = !liveRender ? 'Live reload off' : paused ? 'Paused' : connected ? 'Live reload' : 'Reconnecting';
   $('#freeze span').textContent = paused ? 'Resume live reload' : 'Pause live reload';
 }
 $('#freeze').onclick = () => {
@@ -600,26 +717,19 @@ async function start() {
     render();
   });
   render();
-  const events = new EventSource('/live_reload');
-  events.onopen = () => {
-    connected = true;
-    liveStatus();
-  };
-  events.onerror = () => {
-    connected = false;
-    liveStatus();
-  };
-  events.onmessage = (e) => {
-    if (!paused && JSON.parse(e.data).type === 'reload') render();
-  };
-  const [data, config] = await Promise.all([json('/data'), json('/api/config').catch(() => ({}))]);
-  const name = data.trmnl?.plugin_settings?.instance_name || 'TRMNLP';
+  const config = await json('/api/config');
+  const name = config.plugin_name || 'TRMNLP';
   $('#project').textContent = name;
   if (config.plugin_id) {
     $('#plugin-id').textContent = 'ID: ' + config.plugin_id;
     $('#plugin-id').hidden = false;
   }
   document.title = name + ' · TRMNLP';
+  showOauth(config.oauth);
+  liveRender = config.live_render;
+  if (!liveRender) return liveStatus();
+  connectLiveReload();
+  watchOverrides();
 }
 start().catch(() => {
   status('Could not load preview');

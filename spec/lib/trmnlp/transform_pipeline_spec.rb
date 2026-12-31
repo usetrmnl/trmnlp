@@ -167,6 +167,19 @@ RSpec.describe TRMNLP::TransformPipeline do
         expect(pipeline.error).to match(/transform exited 1/)
       end
 
+      it 'keeps the last error until a run succeeds, so a run in progress does not hide it' do
+        allow(client).to receive(:execute).and_return(failure_result)
+        pipeline.call('count' => 2)
+        during_next_run = nil
+        allow(client).to receive(:execute) do
+          during_next_run = pipeline.error
+          success_result
+        end
+        pipeline.call('count' => 2)
+
+        expect([during_next_run, pipeline.error]).to match([/exited 1/, nil])
+      end
+
       it 'records non-JSON transform output as an error' do
         allow(client).to receive(:execute).and_return(non_json_result)
         pipeline.call('n' => 2)

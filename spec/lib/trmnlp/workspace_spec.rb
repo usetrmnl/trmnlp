@@ -15,6 +15,8 @@ RSpec.describe 'Preview workspace' do
       set :public_folder, File.expand_path('../../../web/public', __dir__)
       set :static, false
       set :fields, {}
+      set :status, {}
+      set :config, {}
 
       get '/api/models' do
         %w[v2 mini].map do |name|
@@ -37,16 +39,21 @@ RSpec.describe 'Preview workspace' do
         { custom_fields: settings.fields, plugin_fields: [
           { keyname: 'counts', name: 'Counts', field_type: 'boolean' },
           { keyname: 'featured', name: 'Featured', field_type: 'select', options: %w[Latest Popular] },
-          { keyname: 'show', name: 'Show', field_type: 'boolean' }
-        ] }.to_json
+          { keyname: 'show', name: 'Show', field_type: 'boolean' },
+          { keyname: 'city', name: 'City', field_type: 'string', default: 'Paris' },
+          { keyname: 'api_key', name: 'API key', field_type: 'string' }
+        ] }.merge(settings.config).to_json
       end
 
       patch '/api/config' do
-        settings.fields.merge!(JSON.parse(request.body.read).fetch('custom_fields'))
+        settings.fields.merge!(JSON.parse(request.body.read).fetch('custom_fields')).compact!
         '{}'
       end
 
-      get('/data') { { books: [{ title: 'Dune' }], token: 'private-value' }.to_json }
+      get('/data') { { books: [{ title: 'Dune' }], token: 'private-value', monkey: 'George' }.to_json }
+      get('/api/status') { { payload_size: 2048, transform_error: nil }.merge(settings.status).to_json }
+      get('/overrides') { '[]' }
+      get('/quadrant') { send_file File.join(settings.public_folder, 'workspace.html') }
       get('/live_reload') { status 204 }
       get('/render/:view.html') { '<p>Preview</p>' }
 
@@ -65,7 +72,9 @@ RSpec.describe 'Preview workspace' do
   after(:context) { @page&.driver&.quit }
 
   before do
-    @site.fields = { 'counts' => 'true', 'featured' => 'unlisted', 'hidden' => 'keep' }
+    @site.fields.replace('counts' => 'true', 'featured' => 'unlisted', 'hidden' => 'keep')
+    @site.status.clear
+    @site.config.replace(live_render: true, oauth: { configured: false, connected: false })
     @page.visit('/workspace.html')
     @page.find('#status', text: 'Ready')
   end
@@ -117,6 +126,52 @@ RSpec.describe 'Preview workspace' do
     expect(@site.fields).to eq('counts' => 'false', 'featured' => 'unlisted', 'hidden' => 'updated')
   end
 
+  it 'shows a boolean that has no value as off, as TRMNL does' do
+    @page.click_button('Custom fields')
+    expect(@page).to have_unchecked_field('Show')
+  end
+
+  it 'saves a text field' do
+    @page.click_button('Custom fields')
+    @page.fill_in('City', with: 'Porto')
+    apply
+    expect(@site.fields['city']).to eq('Porto')
+  end
+
+  it 'shows the default of a text field that has no value' do
+    @page.click_button('Custom fields')
+    expect(@page).to have_field('City', with: 'Paris')
+  end
+
+  it 'masks a credential but lets it be edited' do
+    @page.click_button('Custom fields')
+    expect(@page).to have_field('API key', type: 'password')
+  end
+
+  it 'adds a field that settings.yml does not declare' do
+    @page.click_button('Custom fields')
+    @page.click_button('Add field')
+    @page.fill_in('Field name', with: 'extra')
+    @page.fill_in('Value', with: 'yes')
+    apply
+    expect(@site.fields['extra']).to eq('yes')
+  end
+
+  it 'refuses a new field with the name of another' do
+    @page.click_button('Custom fields')
+    @page.click_button('Add field')
+    @page.fill_in('Field name', with: 'city')
+    @page.click_button('Apply & reload')
+    expect(@page.find('#fieldError')).to have_text('duplicate field name "city"')
+  end
+
+  it 'removes a field that settings.yml does not declare' do
+    @page.click_button('Custom fields')
+    @page.find('[aria-label="Remove hidden"]').click
+    apply
+    expect(@site.fields).not_to have_key('hidden')
+  end
+
   it 'leaves a field alone after the user undoes an edit' do
     @page.click_button('Custom fields')
     @page.uncheck('Counts')
@@ -157,6 +212,11 @@ RSpec.describe 'Preview workspace' do
     expect(@page).to have_text('No matching variables')
   end
 
+  it 'shows a value whose name only contains the word key' do
+    @page.click_button('Variables')
+    expect(@page.find('#json')).to have_text('monkey: "George"')
+  end
+
   it 'updates the palette when switching devices' do
     @page.find('#device').click
     @page.find('#picker .display-select', match: :first).click
@@ -170,5 +230,56 @@ RSpec.describe 'Preview workspace' do
     @page.find('[data-dark-mode-toggle]').click
     @page.click_button('Reset appearance')
     expect(@page.find('#picker .row').text).to match(/Landscape\s+Light Mode/)
+  end
+
+  it 'opens one layout when the address names it' do
+    @page.visit('/quadrant')
+    expect(@page.all('.frame', minimum: 1).size).to eq(1)
+  end
+
+  it 'offers every theme and size the Framework has' do
+    options = %w[theme scale text_scale].map do |id|
+      @page.all("##{id} option", visible: :all).map(&:value).reject(&:empty?)
+    end
+    versions = TRMNLP::FrameworkVersion
+    expect(options.map(&:sort)).to eq([versions::THEMES.keys, versions::SCALES, versions::TEXT_SCALES].map(&:sort))
+  end
+
+  context 'when the transform fails' do
+    before do
+      @site.status.replace(transform_error: '<b>KeyError</b>')
+      @page.click_button('Render again')
+    end
+
+    it 'does not say Ready' do
+      expect(@page).to have_css('#status:not(.ok)', text: 'Transform failed')
+    end
+
+    it 'shows the error as text' do
+      expect(@page.find('#transformError')).to have_text('<b>KeyError</b>')
+    end
+  end
+
+  { 2048 => 'ok', 90_000 => 'warn', 110_000 => 'over' }.each do |bytes, level|
+    it "marks a payload of #{bytes} bytes as #{level}" do
+      @site.status.replace(payload_size: bytes)
+      @page.click_button('Render again')
+      expect(@page).to have_css("#payload.#{level}", text: 'Payload: ')
+    end
+  end
+
+  { false => ['Connect account', '/oauth/connect'],
+    true => ['Disconnect', '/oauth/disconnect'] }.each do |connected, link|
+    it "links to #{link.last} when OAuth is #{connected ? 'connected' : 'set up'}" do
+      @site.config.replace(oauth: { configured: true, connected: })
+      @page.visit('/workspace.html')
+      expect(@page).to have_link(link.first, href: link.last)
+    end
+  end
+
+  it 'says when live reload is off' do
+    @site.config.replace(live_render: false)
+    @page.visit('/workspace.html')
+    expect(@page).to have_css('#live', text: 'Live reload off')
   end
 end

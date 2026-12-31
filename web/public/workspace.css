@@ -19,7 +19,7 @@ body {
   margin: 0;
   height: 100dvh;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
 }
 header,
 footer,
@@ -319,6 +319,43 @@ footer {
 #status.ok {
   color: #23d3a4;
 }
+#payload.warn {
+  color: #ffbf84;
+}
+#payload.over {
+  color: #ff694a;
+}
+#oauth,
+#transformError {
+  margin: 0;
+  padding: 10px 17px;
+  border-bottom: 1px solid var(--edge);
+}
+#oauth:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+#oauth .control {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+}
+#oauth a:not(.control) {
+  color: #a0a0a0;
+  text-decoration: underline;
+}
+#transformError {
+  max-height: 25dvh;
+  overflow: auto;
+  white-space: pre-wrap;
+  background: #2a1d1c;
+  color: #ffb49f;
+  font:
+    12px/1.5 ui-monospace,
+    monospace;
+}
+#payload,
 #dimensions {
   border-right: 1px solid var(--edge);
   padding-right: 10px;
@@ -527,6 +564,28 @@ select {
 }
 #inputs [role='switch']:checked::before {
   transform: translateX(20px);
+}
+#inputs input:not([type='checkbox']),
+#inputs textarea {
+  width: 62%;
+  padding: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 7px;
+  background: #121212;
+  color: #eee;
+  font: inherit;
+}
+#inputs .extra span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#inputs .extra input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+}
+#inputs .extra button {
+  padding: 0 6px;
 }
 #fieldError {
   color: #ff9279;

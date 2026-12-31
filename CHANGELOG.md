@@ -8,6 +8,7 @@
 - In the workspace, you can preview different devices, edit custom fields, and search across separate sections for plugin data and TRMNL variables.
 - The Ruby preview server now returns `plugin_id` from `settings.yml` in `GET /api/config` so the workspace can show the ID alongside the plugin name.
 - The workspace uses `PATCH /api/config` to save only the custom fields you change, preserving unset fields and existing YAML values.
+- `trmnlp serve` opens the workspace in place of the old preview, at the same addresses: `/`, `/full` and the other layouts. It also shows a failed transform's error, the payload size and the OAuth connection, and **Custom fields** edits every field, adds one and removes one that `settings.yml` does not declare. `PATCH /api/config` replaces `POST`.
 
 ## 0.35.7
 

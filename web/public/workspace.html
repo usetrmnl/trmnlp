@@ -39,6 +39,13 @@
         <i data-icon="refresh"></i>
       </button>
     </header>
+    <div id="notices">
+      <p id="oauth" hidden>
+        <span></span><a class="control"></a>
+        <a href="https://github.com/usetrmnl/trmnlp/issues" target="_blank" rel="noopener">Report an issue</a>
+      </p>
+      <pre id="transformError" role="alert" hidden></pre>
+    </div>
     <main>
       <div id="controls">
         <nav class="group" aria-label="Layout">
@@ -69,7 +76,7 @@
     <footer>
       <span id="status" role="status">Starting</span><span id="elapsed"></span>
       <div class="space"></div>
-      <span id="dimensions"></span><span id="live">Connecting</span>
+      <span id="payload"></span><span id="dimensions"></span><span id="live">Connecting</span>
     </footer>
 
     <dialog id="display">
@@ -104,7 +111,6 @@
       <button class="item" id="freeze"><i data-icon="pause"></i><span>Pause live reload</span></button>
       <button class="item" id="poll"><i data-icon="refresh"></i>Poll fresh data</button>
       <a class="item" id="pop" target="_blank" rel="noopener"><i data-icon="open"></i>Open selected render</a>
-      <a class="item" href="/full"><i data-icon="back"></i>Classic preview</a>
       <h3>Keyboard shortcuts</h3>
       <p>Choose layout <kbd>1 – 4</kbd></p>
       <p>Show all <kbd>A</kbd></p>
@@ -114,9 +120,10 @@
     </dialog>
     <dialog id="editor">
       <h2>Custom fields</h2>
-      <p>Applies to this local preview. Credentials stay hidden.</p>
+      <p>Saved in this project's .trmnlp.yml.</p>
       <form>
         <div id="inputs"></div>
+        <button type="button" class="control" id="addField"><i data-icon="plus"></i>Add field</button>
         <p id="fieldError" role="alert"></p>
         <button class="primary">Apply &amp; reload</button>
       </form>

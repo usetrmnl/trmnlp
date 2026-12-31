@@ -28,9 +28,8 @@ module TRMNLP
     end
 
     def call(data)
-      @error = nil
       transform_path, inferred_language = paths.transform_file
-      return data unless transform_path && client
+      return succeed(data) unless transform_path && client
 
       run(transform_path, inferred_language, data)
     end
@@ -62,6 +61,12 @@ module TRMNLP
       parse_output(result.output, data)
     end
 
+    # Clears the error only now: the preview runs the transform for each layout at the same time.
+    def succeed(output)
+      @error = nil
+      output
+    end
+
     # The transform's return value travels separately, so stdout holds only what it printed.
     def report_printed_output(result)
       { 'stdout' => result.stdout, 'stderr' => result.stderr }.each do |stream, text|
@@ -83,7 +88,7 @@ module TRMNLP
       return reject_non_object_output unless transformed.is_a?(Hash)
 
       transform_state.extract!(transformed, fetch_failed: config.plugin.polling? && paths.fetch_failed_marker.exist?)
-      store_output(without_previous_merge_variables(transformed))
+      succeed(store_output(without_previous_merge_variables(transformed)))
     rescue JSON::ParserError => e
       @error = "transform produced non-JSON output: #{e.message}"
       reporter.info(@error)
