@@ -17,11 +17,12 @@ RSpec.describe 'Preview workspace' do
       set :fields, {}
       set :status, {}
       set :config, {}
+      set :problems, {}
 
       get '/api/models' do
         { 'v2' => 1, 'mini' => 2 }.map do |name, scale_factor|
           { name:, label: name.capitalize, width: 800 * scale_factor, height: 480 * scale_factor, scale_factor:,
-            palette_ids: [name, 'color'] }
+            kind: 'trmnl', palette_ids: [name, 'color'] }
         end.to_json
       end
 
@@ -35,6 +36,12 @@ RSpec.describe 'Preview workspace' do
         content_type :js
         script = File.read(File.join(settings.public_folder, 'trmnl-picker.js'))
         "#{script}\nTRMNLPicker.API_BASE_URL = '';"
+      end
+
+      get '/workspace.js' do
+        content_type :js
+        script = File.read(File.join(settings.public_folder, 'workspace.js'))
+        script.sub('SETTLE_TIMEOUT = 35000', 'SETTLE_TIMEOUT = 300')
       end
 
       get '/api/config' do
@@ -57,7 +64,12 @@ RSpec.describe 'Preview workspace' do
       get('/overrides') { '[]' }
       get('/quadrant') { send_file File.join(settings.public_folder, 'workspace.html') }
       get('/live_reload') { status 204 }
-      get('/render/:view.html') { '<p>Preview</p>' }
+      get '/render/:view.html' do
+        problems = settings.problems.fetch(params[:view], [])
+        next '<p>Preview</p>' if problems == :never_settles
+
+        "<p>Preview</p><script>parent.postMessage({ trmnlpProblems: #{problems.to_json} }, '*')</script>"
+      end
 
       get '/render/:view.png' do
         content_type 'image/png'
@@ -76,6 +88,7 @@ RSpec.describe 'Preview workspace' do
   before do
     @site.fields.replace('counts' => 'true', 'featured' => 'unlisted', 'hidden' => 'keep')
     @site.status.clear
+    @site.problems.clear
     @site.config.replace(live_render: true, oauth: { configured: false, connected: false })
     @page.visit('/workspace.html')
     @page.find('#status', text: 'Ready')
@@ -341,5 +354,86 @@ RSpec.describe 'Preview workspace' do
     @site.config.replace(live_render: false)
     @page.visit('/workspace.html')
     expect(@page).to have_css('#live', text: 'Live reload off')
+  end
+
+  it 'has no problems button when nothing is wrong' do
+    expect(@page).to have_no_button('problem')
+  end
+
+  context 'when a layout has problems' do
+    before do
+      @site.problems.replace('quadrant' => ['"Hello" past the title bar', '"<b>" is drawn on the screen'])
+      @page.click_button('Render again')
+    end
+
+    it 'counts the screens in place of Ready' do
+      expect(@page).to have_css('#status:not(.ok)', text: '1 of 4 has problems')
+    end
+
+    it 'marks the layout' do
+      expect(@page.find('figure.problem figcaption')).to have_text('⚠ 2 · Quadrant')
+    end
+
+    it 'lists them as text' do
+      @page.click_button('2 problems')
+      expect(@page.all('#problemList > *').map(&:text))
+        .to eq(['Quadrant', '"Hello" past the title bar', '"<b>" is drawn on the screen'])
+    end
+
+    it 'finds them on every device' do
+      @page.click_button('Devices')
+      expect(@page).to have_css('#status', text: '2 of 8 have problems')
+    end
+  end
+
+  it 'marks a layout that never finishes drawing, and keeps its picture' do
+    @site.problems.replace('quadrant' => :never_settles)
+    @page.click_button('Render again')
+    expect(@page).to have_css('figure.problem iframe[title="Quadrant"]').and have_button('1 problem')
+  end
+
+  context 'when it shows every device' do
+    before do
+      @page.click_button('Devices')
+      @page.find('#status', text: 'Ready')
+    end
+
+    it 'draws color screens in color and gray screens in gray' do
+      @page.find('#device').click
+      select_palette('Six colors')
+      filters = %w[V2 Mini].map { @page.find("[title='#{it} · Full']").style('filter')['filter'] }
+      expect(filters).to eq(['none', 'grayscale(1)'])
+    end
+
+    it 'draws each layout on each TRMNL device' do
+      names = %w[Mini V2].product(['Full', 'Half Vertical', 'Half Horizontal', 'Quadrant']).map { it.join(' · ') }
+      expect(@page.all('figcaption', count: 8).map(&:text)).to match_array(names)
+    end
+
+    it 'draws each device in its palette with the most grays' do
+      expect(@page.find('[title="Mini · Full"]')[:src]).to include('bit_depth=2')
+    end
+
+    it 'gives devices of different sizes the same width' do
+      expect(@page.all('.frame', count: 8).first(2).map { it.rect.width }.uniq.size).to eq(1)
+    end
+
+    it 'keeps the color of a problem off the selected layout' do
+      expect(@page.all('figcaption', count: 8).map { it.style('color') }.uniq.size).to eq(1)
+    end
+
+    it 'fits the columns in the window' do
+      expect(@page.evaluate_script('document.querySelector("#viewport").scrollWidth <= innerWidth')).to be(true)
+    end
+
+    it 'scrolls sideways on a narrow window, to keep each column wide enough to read' do
+      @page.execute_script("document.querySelector('#viewport').style.width = '300px'")
+      expect(@page).to have_css('.frame[style*="width: 200px"]', count: 4)
+    end
+
+    it 'opens a screen on its own with a double-click' do
+      @page.find('[aria-label="Select Mini · Quadrant"]').double_click
+      expect(@page).to have_css('.frame', count: 1).and have_css('#model', text: 'Mini')
+    end
   end
 end

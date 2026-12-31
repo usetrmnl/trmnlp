@@ -4,6 +4,7 @@ require 'capybara'
 require 'delegate'
 require 'nokogiri'
 
+require_relative '../page_problems'
 require_relative 'qr_scanner'
 require_relative 'text_ink'
 
@@ -14,11 +15,8 @@ module TRMNLP
     class Screen < SimpleDelegator
       Box = Data.define(:left, :top, :right, :bottom, :width, :height)
 
-      # inkOf(box, glyph, style): the edges of a glyph's ink, for the scripts that look for text a box cuts.
-      GLYPH_INK_SCRIPT = File.read(File.join(__dir__, 'glyph_ink.js')).freeze
-
       # Every element drawn past the screen's edge, and every box that cuts a child box or a glyph's ink.
-      OVERFLOW_SCRIPT = GLYPH_INK_SCRIPT + <<~JS
+      OVERFLOW_SCRIPT = PageProblems::GLYPH_INK_SCRIPT + <<~JS
         const except = arguments[0];
         const screen = document.documentElement.getBoundingClientRect();
         const describe = (el) => el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') +
@@ -122,9 +120,6 @@ module TRMNLP
       # Pairs of text near enough to touch, and text drawn under the title bar. TextInk decides which pairs touch.
       OVERLAPPING_TEXT_SCRIPT = File.read(File.join(__dir__, 'overlapping_text.js')).freeze
 
-      # Text whose glyphs reach past a box that hides its overflow, past the screen, or below the title bar's top.
-      CUT_TEXT_SCRIPT = (GLYPH_INK_SCRIPT + File.read(File.join(__dir__, 'cut_text.js'))).freeze
-
       # Each drawn image, SVG and canvas in the view but the Framework's adaptive icon, its box cut to the screen.
       DRAWN_IMAGES_SCRIPT = <<~JS
         const screen = document.documentElement.getBoundingClientRect();
@@ -191,7 +186,7 @@ module TRMNLP
         end
       end
 
-      def cut_text = @browser.on(self) { it.execute_script(CUT_TEXT_SCRIPT) }
+      def cut_text = @browser.on(self) { it.execute_script(PageProblems::CUT_TEXT_SCRIPT) }
 
       def clamped_with_room = @browser.on(self) { it.execute_script(CLAMPED_WITH_ROOM_SCRIPT) }
 

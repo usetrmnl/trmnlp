@@ -28,7 +28,7 @@ Have Ruby 4.0 or newer? `gem install trmnl_preview` starts faster — see [Insta
 
 ### The preview
 
-View all four layouts together or choose a layout and click **Compare HTML and PNG** to see the two renders side by side. Use the device menu to try another screen or palette. **Variables** lets you search plugin data and TRMNL variables. **Custom fields** edits the values in your local `.trmnlp.yml`. An address such as `http://localhost:4567/quadrant` opens one layout.
+View all four layouts together or choose a layout and click **Compare HTML and PNG** to see the two renders side by side. Use the device menu to try another screen or palette. **Variables** lets you search plugin data and TRMNL variables. **Custom fields** edits the values in your local `.trmnlp.yml`. **Devices** draws the layouts on every TRMNL device. The preview marks a layout that cuts its text or draws a missing value, and **problems** lists what it found. An address such as `http://localhost:4567/quadrant` opens one layout.
 
 ## Project Structure
 

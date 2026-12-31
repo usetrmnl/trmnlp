@@ -16,6 +16,7 @@ const paths = {
   rotate: 'M3 10a9 9 0 0 1 16-4l2 3M21 4v5h-5M21 14a9 9 0 0 1-16 4l-2-3M3 20v-5h5',
   sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
   pause: 'M7 4v16M17 4v16',
+  warning: 'M12 4 2.5 20h19zM12 10v4m0 3v.01',
   open: 'M10 5H4v15h15v-6M13 3h8v8m0-8-11 11',
 };
 function icon(name) {
@@ -85,8 +86,44 @@ function status(message) {
   $('#status').textContent = message;
   $('#status').classList.toggle('ok', message === 'Ready');
 }
+// Each device gets a column of the same width, each layout a row as high as its highest tile.
+function layoutDevices() {
+  const gap = 18,
+    label = 24;
+  const columns = [...new Set(tiles.map((tile) => tile.state))];
+  const top = $('#controls').offsetHeight + 20;
+  const gaps = gap * (columns.length - 1);
+  const fitWidth = (viewport.clientWidth - 32 - gaps) / columns.length;
+  fitRatio = Math.max(MIN_DEVICE_COLUMN_WIDTH, fitWidth) / DEVICE_COLUMN_WIDTH;
+  ratio = zoom ?? fitRatio;
+  const columnWidth = DEVICE_COLUMN_WIDTH * ratio;
+  let y = 0;
+  for (const key of new Set(tiles.map((tile) => tile.key))) {
+    const row = tiles.filter((tile) => tile.key === key);
+    for (const { node, frame, media, w, h, state } of row) {
+      const scale = columnWidth / state.width;
+      node.style.left = columns.indexOf(state) * (columnWidth + gap) + 'px';
+      node.style.top = y + 'px';
+      node.style.width = columnWidth + 'px';
+      frame.style.width = w * scale + 'px';
+      frame.style.height = h * scale + 'px';
+      media.style.transform = 'scale(' + scale + ')';
+    }
+    y += Math.max(...row.map(({ h, state }) => (h * columnWidth) / state.width)) + label + gap;
+  }
+  canvas.style.width = columns.length * columnWidth + gaps + 'px';
+  canvas.style.height = y + 'px';
+  canvas.style.marginTop = top + 'px';
+}
 function layout() {
   if (!tiles.length) return;
+  if (mode === 'devices') layoutDevices();
+  else layoutOneDevice();
+  $('#zoom').textContent = Math.round(ratio * 100) + '%';
+  $('#fit').setAttribute('aria-pressed', zoom === null);
+  $('#actual').setAttribute('aria-pressed', zoom === 1);
+}
+function layoutOneDevice() {
   const { width: w, height: h } = picker.state;
   const narrow = viewport.clientWidth < 580;
   const multi = all.checked || mode === 'compare';
@@ -119,9 +156,6 @@ function layout() {
     frame.style.height = Math.round(th * ratio) + 'px';
     media.style.transform = 'scale(' + ratio + ')';
   });
-  $('#zoom').textContent = Math.round(ratio * 100) + '%';
-  $('#fit').setAttribute('aria-pressed', zoom === null);
-  $('#actual').setAttribute('aria-pressed', zoom === 1);
 }
 function setZoom(value) {
   zoom = value === null ? null : Math.max(0.01, Math.min(3 * Math.max(1, fitRatio), value));
@@ -137,8 +171,20 @@ $('#plus').onclick = () => setZoom(ratio * 1.2);
 $('#actual').onclick = () => setZoom(1);
 $('#fit').onclick = $('#zoom').onclick = () => setZoom(null);
 
-function deviceParams(format) {
-  const { model, palette, screenClasses, isPortrait } = picker.state;
+// The picker's state for another model, in its palette with the most grays; a color screen lists its colors first.
+function stateOf(model) {
+  const palettes = picker.palettes.filter((p) => p.framework_class && model.palette_ids.includes(p.id));
+  palettes.sort((a, b) => model.palette_ids.indexOf(a.id) - model.palette_ids.indexOf(b.id));
+  const palette = palettes.reduce((best, p) => ((p.grays || 2) > (best.grays || 2) ? p : best));
+  return Object.create(picker, { _state: { value: { ...picker._state, model, palette } } }).state;
+}
+function deviceStates() {
+  const current = picker.state;
+  const models = picker.models.filter((m) => m.kind === 'trmnl' || m === current.model);
+  models.sort((a, b) => a.label.localeCompare(b.label));
+  return models.map((model) => (model === current.model ? current : stateOf(model)));
+}
+function deviceParams(format, { model, palette, screenClasses, isPortrait } = picker.state) {
   const bits = Math.ceil(Math.log2(palette.grays || 2));
   // The panel's own size, also when it is turned, as TRMNL gives it to a plugin.
   const params = new URLSearchParams({
@@ -148,6 +194,8 @@ function deviceParams(format) {
     orientation: isPortrait ? 'portrait' : 'landscape',
     bit_depth: bits,
     screen_classes: screenClasses.join(' '),
+    // Names one draw: its layouts share one transform run, and the next draw loads a fresh image.
+    revision: performance.timeOrigin + '-' + revision,
   });
   for (const id of ['theme', 'scale', 'text_scale']) if ($('#' + id).value) params.set(id, $('#' + id).value);
   if (format === 'png') {
@@ -156,17 +204,15 @@ function deviceParams(format) {
   }
   return params;
 }
-function url(key, format) {
-  const params = deviceParams(format);
-  // Custom fields and live reloads can change the image without changing the device.
-  if (format === 'png') params.set('revision', performance.timeOrigin + '-' + revision);
+function url(key, format, state) {
+  const params = deviceParams(format, state);
   return '/render/' + key + '.' + format + '?' + params;
 }
 function highlight() {
   for (const el of $$('[data-view]')) el.setAttribute('aria-pressed', el.dataset.view === view);
   for (const el of $$('[data-mode]')) el.setAttribute('aria-pressed', el.dataset.mode === mode);
-  for (const tile of tiles) tile.node.setAttribute('aria-current', tile.key === view);
-  $('#pop').href = url(view, mode === 'png' ? 'png' : 'html');
+  for (const tile of tiles) tile.node.setAttribute('aria-current', mode !== 'devices' && tile.key === view);
+  $('#pop').href = url(view, mode === 'png' ? 'png' : 'html').replace(/&revision=[^&]*/, '');
 }
 function selectView(key) {
   view = key;
@@ -176,6 +222,29 @@ function selectView(key) {
     render();
   }
 }
+const DEVICE_COLUMN_WIDTH = 800;
+const MIN_DEVICE_COLUMN_WIDTH = 200;
+// Longer than a page with a map and slow fonts may take to settle.
+const SETTLE_TIMEOUT = 35000;
+window.addEventListener('message', ({ source, data }) => {
+  const problems = data?.trmnlpProblems;
+  if (!Array.isArray(problems)) return;
+  tiles.find((tile) => tile.media.contentWindow === source)?.finish(false, problems.map(String));
+});
+function showProblems() {
+  const broken = tiles.filter((tile) => tile.problems?.length);
+  const count = broken.reduce((sum, tile) => sum + tile.problems.length, 0);
+  $('#problems').hidden = !count;
+  $('#problems span').textContent = count + (count === 1 ? ' problem' : ' problems');
+  $('#problemList').replaceChildren(
+    ...broken.flatMap((tile) => [['h3', tile.name], ...tile.problems.map((text) => ['p', text])]).map(([tag, text]) => {
+      const line = document.createElement(tag);
+      line.textContent = text;
+      return line;
+    }),
+  );
+}
+$('#problems').onclick = () => openDialog('#found');
 // TRMNL refuses merge variables of 100 KB or more.
 const PAYLOAD_LIMIT = 100 * 1024;
 async function pluginStatus() {
@@ -198,10 +267,11 @@ function render() {
   const id = ++revision,
     started = performance.now();
   const { model, palette, width, height, isPortrait } = picker.state;
+  const devices = mode === 'devices';
   $('#model').textContent = model.label || model.name;
   gray.disabled = palette.framework_class.includes('color');
   gray.checked = !gray.disabled && preferGrayscale;
-  canvas.classList.toggle('grayscale', gray.checked);
+  canvas.classList.toggle('grayscale', preferGrayscale);
   $('#palette').textContent = palette.grays || palette.name;
   $('#orientation').innerHTML = icon(isPortrait ? 'vertical' : 'horizontal');
   $('#dimensions').textContent = width + ' × ' + height;
@@ -209,14 +279,18 @@ function render() {
   status('Rendering…');
   tiles = [];
   canvas.replaceChildren();
-  const formats = mode === 'compare' ? ['html', 'png'] : [mode];
+  const formats = mode === 'compare' ? ['html', 'png'] : [devices ? 'html' : mode];
+  const states = devices ? deviceStates() : [picker.state];
   const keys = all.checked ? layouts : [view];
-  let pending = keys.length * formats.length + 1,
+  showProblems();
+  let pending = keys.length * formats.length * states.length + 1,
     failed = 0,
     problem;
   function done() {
     if (id !== revision || --pending) return;
-    status(failed ? 'Render failed' : problem || 'Ready');
+    const broken = tiles.filter((tile) => tile.problems?.length).length;
+    const found = broken && broken + ' of ' + tiles.length + (broken === 1 ? ' has problems' : ' have problems');
+    status(failed ? 'Render failed' : problem || found || 'Ready');
     $('#elapsed').textContent = Math.round(performance.now() - started) + ' ms';
   }
   pluginStatus()
@@ -231,53 +305,72 @@ function render() {
       done();
     });
   for (const key of keys)
-    for (const format of formats) {
-      const node = document.createElement('figure'),
-        frame = document.createElement('div');
-      const caption = document.createElement('figcaption');
-      caption.textContent = names[key] + (mode === 'compare' ? ' · ' + format.toUpperCase() : '');
-      node.tabIndex = 0;
-      node.setAttribute('role', 'button');
-      node.setAttribute('aria-label', 'Select ' + names[key] + ' ' + format);
-      node.onclick = () => {
-        if (all.checked) selectView(key);
-      };
-      node.ondblclick = () => {
-        if (all.checked) {
-          all.checked = false;
-          zoom = null;
-          render();
-        }
-      };
-      node.onkeydown = (e) => {
-        if (e.key === 'Enter') node.ondblclick();
-      };
-      frame.className = 'frame';
-      const media = document.createElement(format === 'html' ? 'iframe' : 'img');
-      if (format === 'html') media.setAttribute('sandbox', 'allow-scripts');
-      media.title = caption.textContent;
-      media.tabIndex = -1;
-      media.width = width;
-      media.height = height;
-      const w = width / (['half_vertical', 'quadrant'].includes(key) ? 2 : 1);
-      const h = height / (['half_horizontal', 'quadrant'].includes(key) ? 2 : 1);
-      tiles.push({ node, frame, media, w, h, key });
-      function finish(error) {
-        if (id !== revision) return;
-        if (error) {
-          failed++;
-          frame.classList.add('error');
-          frame.textContent = 'Render failed. Try refreshing.';
-        }
-        done();
+    for (const state of states) for (const format of formats) addTile(key, state, format);
+  function addTile(key, state, format) {
+    const node = document.createElement('figure'),
+      frame = document.createElement('div');
+    const caption = document.createElement('figcaption');
+    const suffix = mode === 'compare' ? ' · ' + format.toUpperCase() : '';
+    const name = (devices ? state.model.label + ' · ' : '') + names[key] + suffix;
+    caption.textContent = name;
+    node.classList.toggle('color', state.palette.framework_class.includes('color'));
+    node.tabIndex = 0;
+    node.setAttribute('role', 'button');
+    node.setAttribute('aria-label', 'Select ' + name);
+    node.onclick = () => {
+      if (all.checked) selectView(key);
+    };
+    node.ondblclick = () => {
+      if (!all.checked && !devices) return;
+      all.checked = false;
+      zoom = null;
+      view = key;
+      if (!devices) return render();
+      mode = 'html';
+      picker.setParams({ modelName: state.model.name, paletteId: state.palette.id });
+    };
+    node.onkeydown = (e) => {
+      if (e.key === 'Enter') node.ondblclick();
+    };
+    frame.className = 'frame';
+    const media = document.createElement(format === 'html' ? 'iframe' : 'img');
+    if (format === 'html') media.setAttribute('sandbox', 'allow-scripts');
+    media.title = name;
+    media.tabIndex = -1;
+    media.width = state.width;
+    media.height = state.height;
+    const w = state.width / (['half_vertical', 'quadrant'].includes(key) ? 2 : 1);
+    const h = state.height / (['half_horizontal', 'quadrant'].includes(key) ? 2 : 1);
+    const tile = { node, frame, media, w, h, key, state, name, finish };
+    tiles.push(tile);
+    let finished = false;
+    function finish(error, problems = []) {
+      if (id !== revision || finished) return;
+      finished = true;
+      if (error) {
+        failed++;
+        frame.classList.add('error');
+        frame.textContent = 'Render failed. Try refreshing.';
       }
-      media.onload = () => finish(false);
-      media.onerror = () => finish(true);
-      media.src = url(key, format);
-      frame.append(media);
-      node.append(caption, frame);
-      canvas.append(node);
+      tile.problems = problems;
+      node.classList.toggle('problem', problems.length > 0);
+      if (problems.length) {
+        caption.textContent = '⚠ ' + problems.length + ' · ' + name;
+        caption.title = problems.join('\n');
+      }
+      showProblems();
+      done();
     }
+    // An HTML page reports its problems when it has settled.
+    const unsettled = ['The screen did not finish drawing'];
+    if (format === 'html') media.onload = () => setTimeout(() => finish(false, unsettled), SETTLE_TIMEOUT);
+    else media.onload = () => finish(false);
+    media.onerror = () => finish(true);
+    media.src = url(key, format, state);
+    frame.append(media);
+    node.append(caption, frame);
+    canvas.append(node);
+  }
   highlight();
   layout();
 }
@@ -291,6 +384,7 @@ for (const b of $$('[data-mode]'))
   b.onclick = () => {
     mode = b.dataset.mode;
     if (mode === 'compare') all.checked = false;
+    if (mode === 'devices') all.checked = true;
     zoom = null;
     render();
   };

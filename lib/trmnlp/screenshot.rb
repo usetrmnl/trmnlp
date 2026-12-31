@@ -4,6 +4,7 @@ require 'selenium-webdriver'
 require 'tempfile'
 
 require_relative 'errors'
+require_relative 'page_problems'
 
 module TRMNLP
   class Screenshot
@@ -82,8 +83,9 @@ module TRMNLP
 
     def self.live_preview(html)
       timeout = html.match?(MAPS_DOCUMENT_PATTERN) ? READINESS_TIMEOUT_WITH_MAPS_SECONDS : READINESS_TIMEOUT_SECONDS
-      script = "<script>#{format(SETTLE_LIVE_PREVIEW, timeout)}</script>"
-      html.sub('</head>', "#{LIVE_PREVIEW_SIZE_STYLE}#{LAYOUT_PASS_STYLE}#{script}</head>")
+      settled = format(SETTLE_LIVE_PREVIEW, timeout).strip.delete_suffix(';')
+      script = "<script>#{settled}.then(#{PageProblems::REPORT_SCRIPT});</script>"
+      html.sub('</head>') { "#{LIVE_PREVIEW_SIZE_STYLE}#{LAYOUT_PASS_STYLE}#{script}</head>" }
     end
 
     def initialize(pool:, viewport_timeout: 5, fonts_timeout: FONTS_TIMEOUT_SECONDS)

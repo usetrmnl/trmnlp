@@ -10,6 +10,9 @@
 - The workspace uses `PATCH /api/config` to save only the custom fields you change, preserving unset fields and existing YAML values.
 - `trmnlp serve` opens the workspace in place of the old preview, at the same addresses: `/`, `/full` and the other layouts. It also shows a failed transform's error, the payload size and the OAuth connection, and **Custom fields** edits every field, adds one and removes one that `settings.yml` does not declare. `PATCH /api/config` replaces `POST`.
 - The preview shows the whole PNG of a scaled device such as the TRMNL X (#376), and `trmnl.device.width` and `height` are the panel's own size in HTML and PNG, also in portrait, as on TRMNL.
+- **Devices** in the preview draws the layouts on every TRMNL device at the same time.
+- The preview marks a layout that cuts its text or draws a missing value such as `undefined`, with the checks of `trmnlp test`, and lists what it found.
+- The layouts the preview draws together share one run of the transform per device, as one refresh does on TRMNL.
 
 ## 0.35.7
 

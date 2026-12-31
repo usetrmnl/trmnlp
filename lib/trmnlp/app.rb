@@ -6,7 +6,9 @@ require 'sinatra/base'
 require 'yaml'
 
 require_relative 'context'
+require_relative 'draw_data'
 require_relative 'errors'
+require_relative 'renderer'
 require_relative 'screen_generator'
 require_relative 'screenshot'
 
@@ -29,8 +31,9 @@ module TRMNLP
 
       @context = settings.context
       @poller = @context.poller
-      @renderer = @context.renderer
-      @user_data_assembler = @context.user_data_assembler
+      @draw_data = DrawData.new(@context.user_data_assembler)
+      @renderer = Renderer.new(config: @context.config, paths: @context.paths, user_data_assembler: @draw_data,
+                               third_party_markup: @context.third_party_markup)
       @transform_pipeline = @context.transform_pipeline
       @watcher = @context.watcher
       @oauth_session = @context.oauth_session
@@ -58,6 +61,9 @@ module TRMNLP
 
     # The plugin's sandboxed page sends this Origin. Codespaces has only the looser protection, which lets it through.
     before { halt 403 if (request.post? || request.patch?) && request.env['HTTP_ORIGIN'] == 'null' }
+
+    # Only what draws the data: the page also looks for changed files every second, in the middle of a draw.
+    before(%r{/render/.+|/data|/api/status}) { @draw_data.start(params['revision']) }
 
     post('/webhook') { halt_with_json(*@context.webhook_receiver.call(request.body.read, params.to_h)) }
 
@@ -223,8 +229,8 @@ module TRMNLP
     def halt_with_text(status_code, body) = halt(status_code, { 'content-type' => 'text/plain' }, body)
 
     def merge_variables
-      device = @user_data_assembler.device_from_params(params)
-      @context.third_party_markup&.preview_merge_variables(device:) || @user_data_assembler.call(device:)
+      device = @draw_data.device_from_params(params)
+      @context.third_party_markup&.preview_merge_variables(device:) || @draw_data.call(device:)
     end
 
     def save_custom_fields(changes)

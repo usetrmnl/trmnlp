@@ -192,6 +192,19 @@ RSpec.describe TRMNLP::App do
     end
   end
 
+  describe 'the layouts of one draw' do
+    it 'share one run of the transform, also when the page looks for changed files between them' do
+      allow(context.paths).to receive(:template).and_return(Pathname(File::NULL))
+      allow(context.user_data_assembler).to receive(:call).and_call_original
+      TRMNLP::Screen.names.each do |view|
+        get "/render/#{view}.html", revision: '1'
+        get '/overrides'
+      end
+
+      expect(context.user_data_assembler).to have_received(:call).once
+    end
+  end
+
   describe 'GET /api/status' do
     def status
       get '/api/status'
@@ -270,6 +283,17 @@ RSpec.describe TRMNLP::App do
     it 'shows the screen at its CSS size, the size of the preview frame' do
       width = 'return document.querySelector(".screen").getBoundingClientRect().width'
       expect(in_browser(preview(table)) { it.execute_script(width) }).to eq(1040)
+    end
+
+    { 'text its box cuts' => ['<div style="height: 10px; overflow: hidden"><span class="value">Cut</span></div>',
+                              '"Cut" past the edge of the box that holds it'],
+      'a value that is missing' => ['<span class="title">NaN</span>',
+                                    '"NaN" is drawn on the screen'] }.each do |name, (markup, problem)|
+      it "tells the preview about #{name}" do
+        listener = '<script>addEventListener("message", (event) => { reported = event.data.trmnlpProblems })</script>'
+        page = preview(listener + markup)
+        expect(in_browser(page) { |driver| driver.execute_script('return window.reported') }).to eq([problem])
+      end
     end
 
     it 'captures the whole screen of a turned device' do
