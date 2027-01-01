@@ -342,7 +342,7 @@ trmnlp serve
 
 The `.trmnlp.yml` file lives in the root of the plugin project, and is for configuring the local dev server.
 
-System environment variables are made available in the `{{ env }}` Liquid varible in this file only. This can be used to safely
+System environment variables are made available in the `{{ env }}` Liquid variable in this file only. This can be used to safely
 supply plugin secrets, like API keys.
 
 All fields are optional.
