@@ -338,6 +338,17 @@ gem install trmnl_preview
 trmnlp serve
 ```
 
+### Installing via Nix
+
+On NixOS or any system with Nix, from this repository's flake:
+
+```sh
+nix profile install github:usetrmnl/trmnlp
+trmnlp serve
+```
+
+The gems and the ImageMagick, zbar and Firefox binaries the commands need come from the package; on macOS, `trmnlp test` uses your system Firefox. `nix develop` opens a shell with Ruby, Bundler and every gem in `Gemfile.lock` already installed, so `bundle exec` needs no install step.
+
 ## `.trmnlp.yml` Reference - Project Config
 
 The `.trmnlp.yml` file lives in the root of the plugin project, and is for configuring the local dev server.

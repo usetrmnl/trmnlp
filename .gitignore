@@ -12,3 +12,5 @@ __pycache__/
 *.pyc
 vendor/
 .idea
+/result
+/result-*
