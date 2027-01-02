@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Regenerates gemset.nix from Gemfile.lock. Run it from the repository root,
+# in the dev shell (nix develop), after updating gems.
+#
+# Gemfile.lock resolves the native gems (nokogiri, prism) for every platform
+# it has been locked on, and bundix turns each spec into the same gemset
+# entry, so the last platform processed would win with its hash — which then
+# fails on every other platform. bundlerEnv builds gems from source anyway,
+# so the gemset is generated from the same locked versions with only the
+# `ruby` platform.
+set -euo pipefail
+
+root=$PWD
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+cp Gemfile Gemfile.lock trmnl_preview.gemspec "$tmp/"
+mkdir -p "$tmp/lib/trmnlp"
+cp lib/trmnlp/version.rb "$tmp/lib/trmnlp/"
+
+cd "$tmp"
+
+# The dev shell exports bundler settings for the live tree; in this
+# temporary tree the copied Gemfile and lockfile are in charge.
+unset BUNDLE_GEMFILE BUNDLE_FROZEN
+
+platforms=$(sed -n '/^PLATFORMS$/,/^[A-Z]/p' Gemfile.lock | sed -e '1d' -e '$d' -e '/^  ruby$/d' -e 's/^  //')
+if [ -n "$platforms" ]; then
+  # shellcheck disable=SC2086
+  BUNDLE_FORCE_RUBY_PLATFORM=true bundle lock --remove-platform $platforms
+fi
+
+bundix --gemset "$root/gemset.nix" --lockfile Gemfile.lock --gemfile Gemfile

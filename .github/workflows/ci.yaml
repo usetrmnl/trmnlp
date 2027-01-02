@@ -101,3 +101,22 @@ jobs:
         run: >
           docker run --rm --network none --entrypoint ruby trmnlp:ci
           -r/app/lib/trmnlp/firefox_driver -e 'TRMNLP::FirefoxDriver.build.quit'
+
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: DeterminateSystems/nix-installer-action@v23
+
+      # Builds the package and the dev shell, so a flake that does not build
+      # fails in the PR that breaks it.
+      - name: Check the flake builds
+        run: nix flake check
+
+      # gemset.nix is generated from Gemfile.lock; a PR that bumps gems must
+      # regenerate it.
+      - name: Check the gemset is fresh
+        run: |
+          nix develop -c nix/update-gemset
+          git diff --exit-code gemset.nix

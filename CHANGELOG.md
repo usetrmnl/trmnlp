@@ -1,6 +1,11 @@
 
 # Changelog
 
+## Unreleased
+
+- Added a Nix flake with a `trmnlp` package for NixOS systems, a development shell whose gems come prebuilt, and a CI check that keeps the flake's gemset fresh.
+- Moved the development and test gems in the Gemfile into a `group :development, :test do` block, so `bundle install --without development test` installs only what the commands need.
+
 ## 0.36.0
 
 - Replaces the preview with a new experience that shows all four layouts, fit and zoom controls, and side-by-side HTML and PNG previews.
